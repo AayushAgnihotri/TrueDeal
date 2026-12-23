@@ -20,52 +20,60 @@ function computeBreakEven(
   months: number | null;
   message: string;
 } {
-  if (a.runningPerMonth === b.runningPerMonth) {
-    if (a.totalCost < b.totalCost) {
-      return {
-        status: 'always_a',
-        months: null,
-        message: 'Option A stays cheaper for the entire period.',
-      };
-    }
-    if (b.totalCost < a.totalCost) {
-      return {
-        status: 'always_b',
-        months: null,
-        message: 'Option B stays cheaper for the entire period.',
-      };
-    }
+  const runningEqual = a.runningPerMonth === b.runningPerMonth;
+  const rawMonths = runningEqual
+    ? Number.NaN
+    : (b.upfrontCost - a.upfrontCost) / (a.runningPerMonth - b.runningPerMonth);
+
+  if (
+    !runningEqual &&
+    Number.isFinite(rawMonths) &&
+    rawMonths > 0 &&
+    rawMonths < a.months
+  ) {
+    const months = round2(rawMonths);
+    const cheaperLater =
+      b.runningPerMonth < a.runningPerMonth ? 'Option B' : 'Option A';
     return {
-      status: 'equal',
-      months: null,
-      message: 'Both options have identical upfront and running costs.',
+      status: 'crosses',
+      months,
+      message: `${cheaperLater} becomes cheaper after ${formatDurationMonths(months)}.`,
     };
   }
 
-  const rawMonths =
-    (b.upfrontCost - a.upfrontCost) / (a.runningPerMonth - b.runningPerMonth);
+  // No ongoing crossover within ownership period; check totalCost (which includes resale at end)
+  const ongoingLeader =
+    a.upfrontCost + a.runningPerMonth * a.months <=
+    b.upfrontCost + b.runningPerMonth * b.months
+      ? 'a'
+      : 'b';
 
-  if (!Number.isFinite(rawMonths) || rawMonths <= 0) {
-    if (a.totalCost <= b.totalCost) {
-      return {
-        status: 'always_a',
-        months: null,
-        message: 'Option A stays cheaper for the entire period.',
-      };
-    }
+  if (a.totalCost < b.totalCost) {
+    return {
+      status: 'always_a',
+      months: null,
+      message:
+        ongoingLeader === 'b'
+          ? 'Option A wins at the end of ownership due to higher resale value.'
+          : 'Option A stays cheaper for the entire period.',
+    };
+  }
+
+  if (b.totalCost < a.totalCost) {
     return {
       status: 'always_b',
       months: null,
-      message: 'Option B stays cheaper for the entire period.',
+      message:
+        ongoingLeader === 'a'
+          ? 'Option B wins at the end of ownership due to higher resale value.'
+          : 'Option B stays cheaper for the entire period.',
     };
   }
 
-  const months = round2(rawMonths);
-  const cheaperLater = b.runningPerMonth < a.runningPerMonth ? 'Option B' : 'Option A';
   return {
-    status: 'crosses',
-    months,
-    message: `${cheaperLater} becomes cheaper after ${formatDurationMonths(months)}.`,
+    status: 'equal',
+    months: null,
+    message: 'Both options have identical total cost over this period.',
   };
 }
 

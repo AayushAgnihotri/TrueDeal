@@ -387,6 +387,32 @@ describe('product comparison & break-even', () => {
     );
     expect(alwaysA.value.breakEvenStatus).toBe('always_a');
     expect(alwaysA.value.winner).toBe('a');
+
+    const resaleFlip = compareDeviceProducts(
+      {
+        purchasePrice: 1000,
+        accessories: 0,
+        setupOneTime: 0,
+        extendedWarranty: 0,
+        monthlyRecurring: 10,
+        expectedRepairs: 0,
+        ownershipYears: 2,
+        resaleValue: 0,
+      },
+      {
+        purchasePrice: 1200,
+        accessories: 0,
+        setupOneTime: 0,
+        extendedWarranty: 0,
+        monthlyRecurring: 10,
+        expectedRepairs: 0,
+        ownershipYears: 2,
+        resaleValue: 500,
+      },
+    );
+    expect(resaleFlip.value.breakEvenStatus).toBe('always_b');
+    expect(resaleFlip.value.winner).toBe('b');
+    expect(resaleFlip.value.breakEvenMessage).toContain('resale');
   });
 });
 

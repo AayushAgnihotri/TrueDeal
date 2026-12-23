@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { ComponentRef, useMemo, useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Bookmark, Calculator, Check, Edit3, Share2 } from 'lucide-react-native';
@@ -29,7 +29,7 @@ import {
   formatMoney,
 } from '@/src/engine';
 import { en } from '@/src/i18n/en';
-import { shareSummaryText } from '@/src/services/share';
+import { exportShareCardPng, shareSummaryText } from '@/src/services/share';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { DraftCalculation, useInputsStore } from '@/src/store/inputsStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
@@ -502,6 +502,7 @@ export default function ResultScreen() {
   const [savedNotice, setSavedNotice] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareFeedback, setShareFeedback] = useState('');
+  const shareCardRef = useRef<ComponentRef<typeof View> | null>(null);
 
   const computed = useComputedResult(
     activeDraft,
@@ -686,21 +687,49 @@ export default function ResultScreen() {
       >
         <View style={styles.modalBackdrop}>
           <Card style={styles.shareModalCard}>
-            <ShareCard
-              title={templateTitle}
-              headlineLabel={computed.heroLabel}
-              headlineValue={computed.heroValue}
-              insight={computed.insightMessage}
-              winnerLabel={
-                computed.kind === 'compare' ? computed.winnerLabel : undefined
-              }
-            />
+            <View ref={shareCardRef} collapsable={false}>
+              <ShareCard
+                title={templateTitle}
+                headlineLabel={computed.heroLabel}
+                headlineValue={computed.heroValue}
+                insight={computed.insightMessage}
+                winnerLabel={
+                  computed.kind === 'compare' ? computed.winnerLabel : undefined
+                }
+              />
+            </View>
             {shareFeedback ? (
               <Pill label={shareFeedback} tone="primary" />
             ) : null}
             <View style={styles.actionsRow}>
               <Button
-                label="Share / Copy Summary"
+                label="Download / Share PNG"
+                onPress={async () => {
+                  const res = await exportShareCardPng(
+                    {
+                      title: templateTitle,
+                      headlineLabel: computed.heroLabel,
+                      headlineValue: computed.heroValue,
+                      insight: computed.insightMessage,
+                      winnerLabel:
+                        computed.kind === 'compare'
+                          ? computed.winnerLabel
+                          : undefined,
+                    },
+                    shareCardRef,
+                  );
+                  setShareFeedback(
+                    res === 'downloaded'
+                      ? 'PNG downloaded!'
+                      : res === 'shared'
+                        ? 'PNG shared!'
+                        : 'PNG export failed.',
+                  );
+                }}
+              />
+              <Button
+                label="Copy Text"
+                variant="secondary"
                 onPress={async () => {
                   const res = await shareSummaryText({
                     title: templateTitle,
@@ -723,7 +752,7 @@ export default function ResultScreen() {
               />
               <Button
                 label={en.common.cancel}
-                variant="secondary"
+                variant="ghost"
                 onPress={() => setShareOpen(false)}
               />
             </View>
