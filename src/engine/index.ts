@@ -1,6 +1,7 @@
 export * from './appliance';
 export * from './compare';
 export * from './format';
+export * from './intelligence';
 export * from './job';
 export * from './sensitivity';
 export * from './subscription';

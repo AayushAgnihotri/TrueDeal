@@ -9,7 +9,10 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Download, Upload } from 'lucide-react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { Download, FileUp, Upload } from 'lucide-react-native';
 import {
   Button,
   Card,
@@ -82,21 +85,68 @@ export default function SettingsScreen() {
     setMode(next);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     const json = exportHistoryJson(items);
+    const filename = `truedeal-backup-${new Date().toISOString().slice(0, 10)}.json`;
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `truedeal-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
       setBackupStatus(`Exported ${items.length} saved items.`);
-    } else {
+      return;
+    }
+
+    try {
+      const file = new File(Paths.cache, filename);
+      file.write(json);
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(file.uri, {
+          mimeType: 'application/json',
+          dialogTitle: 'Export TrueDeal Backup',
+        });
+        setBackupStatus(`Exported ${items.length} saved items.`);
+      } else {
+        setImportText(json);
+        setBackupModalOpen(true);
+        setBackupStatus('Sharing unavailable; copy your JSON backup below.');
+      }
+    } catch {
       setImportText(json);
       setBackupModalOpen(true);
-      setBackupStatus('Copy your JSON backup below.');
+      setBackupStatus('Could not create file; copy your JSON backup below.');
+    }
+  };
+
+  const handlePickImportFile = async () => {
+    try {
+      const res = await DocumentPicker.getDocumentAsync({
+        type: 'application/json',
+        copyToCacheDirectory: true,
+      });
+      if (res.canceled || !res.assets?.[0]) {
+        return;
+      }
+      const asset = res.assets[0];
+      let raw = '';
+      if (Platform.OS === 'web' && asset.file) {
+        raw = await asset.file.text();
+      } else {
+        const pickedFile = new File(asset.uri);
+        raw = await pickedFile.text();
+      }
+      const parsed = parseImportedHistoryJson(raw);
+      const added = importItems(parsed);
+      setBackupStatus(`Imported ${added} new item(s) from file.`);
+      setBackupModalOpen(false);
+    } catch (err) {
+      setBackupStatus(
+        err instanceof Error ? err.message : 'Failed to read backup file.',
+      );
     }
   };
 
@@ -375,12 +425,18 @@ export default function SettingsScreen() {
             ) : null}
             <View style={styles.rowWrap}>
               <Button
-                label="Import"
+                label="Pick .json File"
+                variant="secondary"
+                onPress={handlePickImportFile}
+                icon={<FileUp size={16} color={colors.text} />}
+              />
+              <Button
+                label="Import Pasted JSON"
                 onPress={handleImport}
               />
               <Button
                 label={en.common.cancel}
-                variant="secondary"
+                variant="ghost"
                 onPress={() => setBackupModalOpen(false)}
               />
             </View>

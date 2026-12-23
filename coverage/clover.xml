@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1798064617075" clover="3.2.0">
-  <project timestamp="1798064617075" name="All files">
+<coverage generated="1798069692162" clover="3.2.0">
+  <project timestamp="1798069692162" name="All files">
     <metrics statements="260" coveredstatements="260" conditionals="140" coveredconditionals="133" methods="17" coveredmethods="17" elements="417" coveredelements="410" complexity="0" loc="260" ncloc="260" packages="1" files="8" classes="8"/>
     <file name="appliance.ts" path="C:\Users\hp\OneDrive\Desktop\New folder\TrueDeal\src\engine\appliance.ts">
       <metrics statements="20" coveredstatements="20" conditionals="6" coveredconditionals="6" methods="1" coveredmethods="1"/>

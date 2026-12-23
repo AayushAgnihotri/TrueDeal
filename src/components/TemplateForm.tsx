@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { NumericMap } from '@/src/store/inputsStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
@@ -16,6 +16,7 @@ import { Card } from './Card';
 import { ExpandableCostLayer } from './ExpandableCostLayer';
 import { NumberField } from './NumberField';
 import { RotaryDial } from './RotaryDial';
+import { SegmentedControl } from './SegmentedControl';
 import { SliderField } from './SliderField';
 
 interface TemplateFormProps {
@@ -60,6 +61,7 @@ export function TemplateForm({
 }: TemplateFormProps) {
   const { colors } = useTheme();
   const { currency, locale } = useSettingsStore();
+  const [formMode, setFormMode] = useState<'quick' | 'advanced'>('quick');
 
   const currencySymbol = useMemo(
     () => getCurrencySymbol(currency, locale),
@@ -149,6 +151,18 @@ export function TemplateForm({
 
   return (
     <View style={styles.container}>
+      {optionalFields.length > 0 ? (
+        <SegmentedControl
+          options={[
+            { label: 'Quick (60s)', value: 'quick' },
+            { label: `Advanced (+${optionalFields.length})`, value: 'advanced' },
+          ]}
+          value={formMode}
+          onChange={setFormMode}
+          accessibilityLabel="Calculator detail mode"
+        />
+      ) : null}
+
       {coreSections.map(([sectionKey, fields]) => (
         <Card key={sectionKey} style={styles.sectionCard}>
           <Text
@@ -163,10 +177,11 @@ export function TemplateForm({
         </Card>
       ))}
 
-      {optionalFields.length > 0 ? (
+      {formMode === 'advanced' && optionalFields.length > 0 ? (
         <ExpandableCostLayer
           title="Additional Cost Layers"
           countLabel={`${optionalFields.length} fields`}
+          defaultOpen
         >
           {optionalFields.map(renderField)}
         </ExpandableCostLayer>
