@@ -10,11 +10,13 @@ import {
   DefaultTheme,
   Stack,
   ThemeProvider as NavigationThemeProvider,
+  useRouter,
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { ArrowLeft } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Pressable, Text } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useHistoryStore } from '@/src/store/historyStore';
@@ -68,6 +70,7 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const { colors, isDark, setMode } = useTheme();
+  const router = useRouter();
   const storeTheme = useSettingsStore((s) => s.theme);
   const hydrated = useSettingsStore((s) => s.hydrated);
 
@@ -98,6 +101,31 @@ function RootLayoutNav() {
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.text,
           headerShadowVisible: false,
+          headerLeft: () => (
+            <Pressable
+              onPress={() => {
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace('/');
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Back to previous screen or home"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                paddingHorizontal: 8,
+                paddingVertical: 6,
+              }}
+            >
+              <ArrowLeft size={18} color={colors.text} />
+              <Text style={{ color: colors.text, fontSize: 14, fontWeight: '500' }}>
+                Back
+              </Text>
+            </Pressable>
+          ),
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

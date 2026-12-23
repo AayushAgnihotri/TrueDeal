@@ -495,7 +495,8 @@ export default function ResultScreen() {
   const router = useRouter();
   const { currency, locale } = useSettingsStore();
   const { activeDraft } = useInputsStore();
-  const { saveDraftToHistory } = useHistoryStore();
+  const { items: historyItems, hydrated: historyHydrated, saveDraftToHistory } =
+    useHistoryStore();
 
   const [sensitivityOverride, setSensitivityOverride] = useState<number | null>(
     null,
@@ -505,14 +506,47 @@ export default function ResultScreen() {
   const [shareFeedback, setShareFeedback] = useState('');
   const shareCardRef = useRef<ComponentRef<typeof View> | null>(null);
 
+  const routeId = Array.isArray(id) ? id[0] : id;
+  const isDraft = routeId === 'draft';
+
+  const resolvedSourceDraft = useMemo<DraftCalculation | null>(() => {
+    if (isDraft) {
+      return activeDraft;
+    }
+    const saved = historyItems.find((item) => item.id === routeId);
+    if (!saved) {
+      return null;
+    }
+    return {
+      templateId: saved.templateId,
+      optionAName: saved.optionAName,
+      optionBName: saved.optionBName,
+      optionA: saved.inputs.a,
+      optionB: saved.inputs.b,
+      valueOfTimePerHour: saved.inputs.valueOfTimePerHour,
+    };
+  }, [isDraft, activeDraft, historyItems, routeId]);
+
   const computed = useComputedResult(
-    activeDraft,
+    resolvedSourceDraft,
     sensitivityOverride,
     currency,
     locale,
   );
 
-  if (!activeDraft || !computed) {
+  if (!isDraft && !historyHydrated) {
+    return (
+      <Screen>
+        <EmptyState
+          icon={<Calculator size={24} color={colors.textMuted} />}
+          title="Loading calculation..."
+          body="Restoring your saved decision from device storage."
+        />
+      </Screen>
+    );
+  }
+
+  if (!resolvedSourceDraft || !computed) {
     return (
       <Screen>
         <EmptyState
@@ -526,8 +560,41 @@ export default function ResultScreen() {
     );
   }
 
-  const templateTitle = TEMPLATES[activeDraft.templateId]?.title ?? 'Result';
-  const isDraft = id === 'draft';
+  const templateTitle =
+    TEMPLATES[resolvedSourceDraft.templateId]?.title ?? 'Result';
+
+  const buildDraftWithSensitivity = (): DraftCalculation => {
+    if (sensitivityOverride === null) {
+      return resolvedSourceDraft;
+    }
+    const nextA = { ...resolvedSourceDraft.optionA };
+    const nextB = resolvedSourceDraft.optionB
+      ? { ...resolvedSourceDraft.optionB }
+      : undefined;
+    let nextTime = resolvedSourceDraft.valueOfTimePerHour;
+
+    if (
+      resolvedSourceDraft.templateId === 'device' ||
+      resolvedSourceDraft.templateId === 'appliance' ||
+      resolvedSourceDraft.templateId === 'compare-product'
+    ) {
+      nextA.ownershipYears = sensitivityOverride;
+      if (nextB) nextB.ownershipYears = sensitivityOverride;
+    } else if (resolvedSourceDraft.templateId === 'subscription') {
+      nextA.durationMonths = sensitivityOverride;
+    } else if (resolvedSourceDraft.templateId === 'compare-subscription') {
+      nextA.months = sensitivityOverride;
+    } else if (resolvedSourceDraft.templateId === 'job') {
+      nextTime = sensitivityOverride;
+    }
+
+    return {
+      ...resolvedSourceDraft,
+      optionA: nextA,
+      optionB: nextB,
+      valueOfTimePerHour: nextTime,
+    };
+  };
 
   return (
     <Screen>
@@ -596,8 +663,8 @@ export default function ResultScreen() {
         computed.seriesA &&
         computed.seriesB ? (
           <BreakEvenTimeline
-            labelA={activeDraft.optionAName}
-            labelB={activeDraft.optionBName}
+            labelA={resolvedSourceDraft.optionAName}
+            labelB={resolvedSourceDraft.optionBName}
             seriesA={computed.seriesA}
             seriesB={computed.seriesB}
             crossoverMonth={computed.crossoverMonth}
@@ -652,7 +719,8 @@ export default function ResultScreen() {
             label={savedNotice ? 'Saved' : en.result.save}
             variant="secondary"
             onPress={() => {
-              saveDraftToHistory(activeDraft, templateTitle, {
+              const draftToSave = buildDraftWithSensitivity();
+              saveDraftToHistory(draftToSave, templateTitle, {
                 headlineLabel: computed.heroLabel,
                 headlineValue: computed.heroValue,
                 winner:

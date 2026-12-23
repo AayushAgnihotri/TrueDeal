@@ -54,10 +54,18 @@ describe('storage & share services', () => {
     expect(parsed[0].title).toBe('My Phone');
   });
 
-  it('rejects invalid backup JSON', () => {
+  it('rejects invalid backup JSON and filters malformed items', () => {
     expect(() => parseImportedHistoryJson('{"hello":"world"}')).toThrow(
       'Invalid TrueDeal backup format.',
     );
+
+    const mixed = JSON.stringify({
+      items: [
+        { id: 'bad-1', templateId: 'unknown', inputs: { a: {} } },
+        { id: 'bad-2', templateId: 'device', inputs: {} },
+      ],
+    });
+    expect(parseImportedHistoryJson(mixed)).toHaveLength(0);
   });
 
   it('builds share summary text without empty lines', () => {

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { z } from 'zod';
 import { NumericMap, TemplateId } from '@/src/store/inputsStore';
 import { ThemeMode } from '@/src/theme/tokens';
 
@@ -85,6 +86,38 @@ export function exportHistoryJson(items: HistoryItem[]): string {
   );
 }
 
+const templateIdSchema = z.enum([
+  'device',
+  'appliance',
+  'subscription',
+  'compare-product',
+  'compare-subscription',
+  'job',
+]);
+
+const numericMapSchema = z.record(z.string(), z.number().finite());
+
+const historyItemSchema = z.object({
+  id: z.string().min(1),
+  templateId: templateIdSchema,
+  title: z.string().min(1),
+  createdAt: z.string().min(1),
+  updatedAt: z.string().min(1),
+  optionAName: z.string(),
+  optionBName: z.string(),
+  inputs: z.object({
+    a: numericMapSchema,
+    b: numericMapSchema.optional(),
+    valueOfTimePerHour: z.number().finite().optional(),
+  }),
+  resultSnapshot: z.object({
+    headlineLabel: z.string(),
+    headlineValue: z.string(),
+    winner: z.enum(['a', 'b', 'tie']).optional(),
+  }),
+  engineVersion: z.string().min(1),
+});
+
 export function parseImportedHistoryJson(raw: string): HistoryItem[] {
   const parsed = JSON.parse(raw) as { items?: unknown } | unknown[];
   const list = Array.isArray(parsed)
@@ -97,14 +130,12 @@ export function parseImportedHistoryJson(raw: string): HistoryItem[] {
     throw new Error('Invalid TrueDeal backup format.');
   }
 
-  return list.filter(
-    (item): item is HistoryItem =>
-      Boolean(
-        item &&
-          typeof item === 'object' &&
-          'id' in item &&
-          'templateId' in item &&
-          'inputs' in item,
-      ),
-  );
+  const validItems: HistoryItem[] = [];
+  for (const entry of list) {
+    const result = historyItemSchema.safeParse(entry);
+    if (result.success) {
+      validItems.push(result.data);
+    }
+  }
+  return validItems;
 }

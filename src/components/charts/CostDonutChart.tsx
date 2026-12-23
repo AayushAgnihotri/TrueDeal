@@ -38,7 +38,7 @@ export function CostDonutChart({
     <View style={styles.container}>
       <View style={styles.chartWrap}>
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          <G rotation="-90" origin={`${size / 2}, ${size / 2}`}>
+          <G transform={`rotate(-90 ${size / 2} ${size / 2})`}>
             <Circle
               cx={size / 2}
               cy={size / 2}
