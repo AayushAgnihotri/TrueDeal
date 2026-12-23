@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useRouter } from 'expo-router';
 import {
   ArrowRight,
+  ArrowUpRight,
   Briefcase,
-  Calculator,
   Clock,
   Laptop,
   Repeat,
@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Hero3DStage,
   Pill,
   Screen,
   SectionHeader,
@@ -28,34 +29,52 @@ import { useSettingsStore } from '@/src/store/settingsStore';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
-const POPULAR_CHIPS = [
+const TEMPLATE_INDEX = [
   {
+    num: '01',
+    module: 'TrueCost',
     label: en.templates.device.title,
+    hint: 'Phone, laptop, tablet',
     route: '/truecost/device' as const,
     icon: Laptop,
   },
   {
+    num: '02',
+    module: 'TrueCost',
     label: en.templates.appliance.title,
+    hint: 'kWh energy & tariff',
     route: '/truecost/appliance' as const,
     icon: Zap,
   },
   {
+    num: '03',
+    module: 'TrueCost',
     label: en.templates.subscription.title,
+    hint: 'Hikes & unused months',
     route: '/truecost/subscription' as const,
     icon: Repeat,
   },
   {
+    num: '04',
+    module: 'BetterDeal',
     label: en.templates.compareProduct.title,
+    hint: 'Upfront vs running cost',
     route: '/betterdeal/product' as const,
     icon: ShoppingBag,
   },
   {
+    num: '05',
+    module: 'BetterDeal',
     label: en.templates.compareSubscription.title,
+    hint: 'Monthly vs annual',
     route: '/betterdeal/subscription' as const,
     icon: Scale,
   },
   {
+    num: '06',
+    module: 'BetterDeal',
     label: en.templates.job.title,
+    hint: 'Pay vs commute & time',
     route: '/betterdeal/job' as const,
     icon: Briefcase,
   },
@@ -65,6 +84,7 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const router = useRouter();
+  const isDesktop = width >= layout.desktopBreakpoint;
   const isWide = width >= layout.tabletBreakpoint;
 
   const { onboardingDone, hydrated } = useSettingsStore();
@@ -93,148 +113,134 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <View style={styles.hero}>
-        <Pill label={en.app.privacyBadge} tone="primary" />
-        <Text
-          style={[
-            styles.greeting,
-            { color: colors.text, fontFamily: typography.fonts.bold },
-          ]}
-        >
-          {en.home.greeting}
-        </Text>
-        <Text
-          style={[
-            styles.subtitle,
-            { color: colors.textMuted, fontFamily: typography.fonts.regular },
-          ]}
-        >
-          {en.home.subtitle}
-        </Text>
+      {/* Asymmetric Editorial Hero */}
+      <View style={[styles.heroGrid, isDesktop && styles.heroGridDesktop]}>
+        <View style={styles.heroCopyCol}>
+          <Pill label={en.app.privacyBadge} tone="neutral" />
+          <Text
+            style={[
+              styles.heroDisplay,
+              {
+                color: colors.text,
+                fontFamily: typography.fonts.bold,
+              },
+            ]}
+          >
+            Think beyond the price tag.
+          </Text>
+          <Text
+            style={[
+              styles.heroLead,
+              {
+                color: colors.textMuted,
+                fontFamily: typography.fonts.regular,
+              },
+            ]}
+          >
+            Every purchase has a cost. Every decision has a trade-off. Find the
+            difference.
+          </Text>
+          <View style={styles.heroCtas}>
+            <Button
+              label="Calculate TrueCost"
+              onPress={() => router.push('/truecost')}
+              icon={<ArrowRight size={16} color={colors.onPrimary} />}
+            />
+            <Button
+              label="Compare BetterDeal"
+              variant="secondary"
+              onPress={() => router.push('/betterdeal')}
+            />
+          </View>
+        </View>
+
+        <View style={isDesktop ? styles.heroStageDesktop : styles.heroStageMobile}>
+          <Hero3DStage
+            onSelectTrueCost={() => router.push('/truecost')}
+            onSelectBetterDeal={() => router.push('/betterdeal')}
+          />
+        </View>
       </View>
 
-      <View style={[styles.moduleGrid, isWide && styles.moduleGridWide]}>
-        <Card
-          onPress={() => router.push('/truecost')}
-          accessibilityLabel={en.home.trueCostTitle}
-          style={styles.moduleCard}
-        >
-          <View style={styles.moduleHeader}>
-            <View
-              style={[
-                styles.moduleIcon,
-                { backgroundColor: colors.primarySoft },
-              ]}
-            >
-              <Calculator size={22} color={colors.primary} />
-            </View>
-            <ArrowRight size={18} color={colors.textMuted} />
-          </View>
-          <Text
-            style={[
-              styles.moduleTitle,
-              { color: colors.text, fontFamily: typography.fonts.bold },
-            ]}
-          >
-            {en.home.trueCostTitle}
-          </Text>
-          <Text
-            style={[
-              styles.moduleDesc,
-              { color: colors.textMuted, fontFamily: typography.fonts.regular },
-            ]}
-          >
-            {en.home.trueCostDesc}
-          </Text>
-          <Text
-            style={[
-              styles.moduleExample,
-              { color: colors.primary, fontFamily: typography.fonts.medium },
-            ]}
-          >
-            {en.home.trueCostExample}
-          </Text>
-        </Card>
-
-        <Card
-          onPress={() => router.push('/betterdeal')}
-          accessibilityLabel={en.home.betterDealTitle}
-          style={styles.moduleCard}
-        >
-          <View style={styles.moduleHeader}>
-            <View
-              style={[
-                styles.moduleIcon,
-                { backgroundColor: colors.primarySoft },
-              ]}
-            >
-              <Scale size={22} color={colors.primary} />
-            </View>
-            <ArrowRight size={18} color={colors.textMuted} />
-          </View>
-          <Text
-            style={[
-              styles.moduleTitle,
-              { color: colors.text, fontFamily: typography.fonts.bold },
-            ]}
-          >
-            {en.home.betterDealTitle}
-          </Text>
-          <Text
-            style={[
-              styles.moduleDesc,
-              { color: colors.textMuted, fontFamily: typography.fonts.regular },
-            ]}
-          >
-            {en.home.betterDealDesc}
-          </Text>
-          <Text
-            style={[
-              styles.moduleExample,
-              { color: colors.primary, fontFamily: typography.fonts.medium },
-            ]}
-          >
-            {en.home.betterDealExample}
-          </Text>
-        </Card>
-      </View>
-
-      <View style={styles.section}>
-        <SectionHeader title={en.home.popularTitle} />
-        <View style={styles.chipsWrap}>
-          {POPULAR_CHIPS.map((chip) => {
-            const Icon = chip.icon;
+      {/* Architectural Template Index */}
+      <View style={[styles.section, { borderTopColor: colors.border }]}>
+        <SectionHeader
+          title="Decision Instruments"
+          subtitle="Six deterministic calculators. Zero accounts, zero servers."
+        />
+        <View style={[styles.indexGrid, isWide && styles.indexGridWide]}>
+          {TEMPLATE_INDEX.map((item) => {
+            const Icon = item.icon;
             return (
               <Pressable
-                key={chip.route}
-                onPress={() => router.push(chip.route)}
+                key={item.route}
+                onPress={() => router.push(item.route)}
                 accessibilityRole="button"
-                accessibilityLabel={chip.label}
+                accessibilityLabel={`${item.label}: ${item.hint}`}
                 style={({ pressed }) => [
-                  styles.chip,
+                  styles.indexRow,
+                  isWide && styles.indexRowWide,
                   {
                     backgroundColor: colors.surface,
                     borderColor: colors.border,
-                    opacity: pressed ? 0.85 : 1,
+                    opacity: pressed ? 0.9 : 1,
+                    transform: pressed ? [{ translateY: 1 }] : undefined,
                   },
                 ]}
               >
-                <Icon size={16} color={colors.primary} />
-                <Text
-                  style={[
-                    styles.chipText,
-                    { color: colors.text, fontFamily: typography.fonts.medium },
-                  ]}
-                >
-                  {chip.label}
-                </Text>
+                <View style={styles.indexTop}>
+                  <Text
+                    style={[
+                      styles.indexNum,
+                      {
+                        color: colors.textMuted,
+                        fontFamily: typography.fonts.semibold,
+                      },
+                    ]}
+                  >
+                    {item.num} · {item.module.toUpperCase()}
+                  </Text>
+                  <ArrowUpRight size={16} color={colors.textMuted} />
+                </View>
+                <View style={styles.indexMain}>
+                  <View
+                    style={[
+                      styles.indexIcon,
+                      { backgroundColor: colors.surfaceAlt },
+                    ]}
+                  >
+                    <Icon size={18} color={colors.primary} />
+                  </View>
+                  <View style={styles.indexTextCol}>
+                    <Text
+                      style={[
+                        styles.indexTitle,
+                        { color: colors.text, fontFamily: typography.fonts.semibold },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.indexHint,
+                        {
+                          color: colors.textMuted,
+                          fontFamily: typography.fonts.regular,
+                        },
+                      ]}
+                    >
+                      {item.hint}
+                    </Text>
+                  </View>
+                </View>
               </Pressable>
             );
           })}
         </View>
       </View>
 
-      <View style={styles.section}>
+      {/* Recent Saved Calculations */}
+      <View style={[styles.section, { borderTopColor: colors.border }]}>
         <SectionHeader
           title={en.home.recentTitle}
           action={
@@ -299,76 +305,95 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    gap: spacing[2],
-    marginBottom: spacing[6],
+  heroGrid: {
+    gap: spacing[6],
+    marginBottom: spacing[8],
   },
-  greeting: {
-    fontSize: typography.sizes['2xl'],
-    lineHeight: typography.lineHeights['2xl'],
-  },
-  subtitle: {
-    fontSize: typography.sizes.md,
-    lineHeight: typography.lineHeights.md,
-  },
-  moduleGrid: {
-    gap: spacing[4],
-    marginBottom: spacing[6],
-  },
-  moduleGridWide: {
-    flexDirection: 'row',
-  },
-  moduleCard: {
-    flex: 1,
-    gap: spacing[2],
-  },
-  moduleHeader: {
+  heroGridDesktop: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing[1],
+    gap: spacing[8],
   },
-  moduleIcon: {
-    width: 44,
-    height: 44,
+  heroCopyCol: {
+    flex: 1,
+    gap: spacing[3],
+  },
+  heroDisplay: {
+    fontSize: typography.sizes.hero,
+    lineHeight: typography.lineHeights.hero,
+    letterSpacing: typography.tracking.tight,
+  },
+  heroLead: {
+    fontSize: typography.sizes.md,
+    lineHeight: typography.lineHeights.md,
+    maxWidth: 460,
+  },
+  heroCtas: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[3],
+    marginTop: spacing[2],
+  },
+  heroStageDesktop: {
+    flex: 1.15,
+  },
+  heroStageMobile: {
+    width: '100%',
+  },
+  section: {
+    borderTopWidth: 1,
+    paddingTop: spacing[6],
+    marginBottom: spacing[8],
+  },
+  indexGrid: {
+    gap: spacing[3],
+  },
+  indexGridWide: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  indexRow: {
     borderRadius: radius.card,
+    borderWidth: 1,
+    padding: spacing[4],
+    gap: spacing[3],
+  },
+  indexRowWide: {
+    width: '48.8%',
+  },
+  indexTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  indexNum: {
+    fontSize: 11,
+    letterSpacing: 1,
+    fontVariant: ['tabular-nums'],
+  },
+  indexMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+  },
+  indexIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  moduleTitle: {
-    fontSize: typography.sizes.xl,
-    lineHeight: typography.lineHeights.xl,
+  indexTextCol: {
+    flex: 1,
+    gap: 2,
   },
-  moduleDesc: {
-    fontSize: typography.sizes.sm,
-    lineHeight: typography.lineHeights.sm,
+  indexTitle: {
+    fontSize: typography.sizes.md,
+    lineHeight: typography.lineHeights.md,
   },
-  moduleExample: {
+  indexHint: {
     fontSize: typography.sizes.xs,
     lineHeight: typography.lineHeights.xs,
-    marginTop: spacing[1],
-  },
-  section: {
-    marginBottom: spacing[6],
-  },
-  chipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing[2],
-  },
-  chip: {
-    minHeight: layout.minTouchTarget,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[2],
-  },
-  chipText: {
-    fontSize: typography.sizes.sm,
-    lineHeight: typography.lineHeights.sm,
   },
   recentStack: {
     gap: spacing[2],

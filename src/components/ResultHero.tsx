@@ -26,15 +26,18 @@ export function ResultHero({
   const { colors } = useTheme();
 
   return (
-    <Card style={styles.card}>
+    <Card variant="instrument" style={styles.card}>
       <View style={styles.topRow}>
         <Text
           style={[
             styles.label,
-            { color: colors.textMuted, fontFamily: typography.fonts.medium },
+            {
+              color: colors.textMutedOnInstrument,
+              fontFamily: typography.fonts.semibold,
+            },
           ]}
         >
-          {heroLabel}
+          {heroLabel.toUpperCase()}
         </Text>
         {winnerLabel ? <WinnerBadge label={winnerLabel} /> : null}
       </View>
@@ -44,7 +47,10 @@ export function ResultHero({
         adjustsFontSizeToFit
         style={[
           styles.heroNumber,
-          { color: colors.text, fontFamily: typography.fonts.bold },
+          {
+            color: colors.textOnInstrument,
+            fontFamily: typography.fonts.bold,
+          },
         ]}
       >
         {heroValue}
@@ -58,15 +64,18 @@ export function ResultHero({
               style={[
                 styles.statTile,
                 {
-                  backgroundColor: colors.surfaceAlt,
-                  borderColor: colors.border,
+                  backgroundColor: '#1E2220',
+                  borderColor: '#2E3330',
                 },
               ]}
             >
               <Text
                 style={[
                   styles.statLabel,
-                  { color: colors.textMuted, fontFamily: typography.fonts.regular },
+                  {
+                    color: colors.textMutedOnInstrument,
+                    fontFamily: typography.fonts.regular,
+                  },
                 ]}
               >
                 {stat.label}
@@ -74,7 +83,10 @@ export function ResultHero({
               <Text
                 style={[
                   styles.statValue,
-                  { color: colors.text, fontFamily: typography.fonts.semibold },
+                  {
+                    color: colors.textOnInstrument,
+                    fontFamily: typography.fonts.semibold,
+                  },
                 ]}
               >
                 {stat.value}
@@ -98,12 +110,13 @@ const styles = StyleSheet.create({
     gap: spacing[2],
   },
   label: {
-    fontSize: typography.sizes.sm,
-    lineHeight: typography.lineHeights.sm,
+    fontSize: 11,
+    letterSpacing: 1.1,
   },
   heroNumber: {
-    fontSize: typography.sizes.hero,
-    lineHeight: typography.lineHeights.hero,
+    fontSize: typography.sizes.display,
+    lineHeight: typography.lineHeights.display,
+    letterSpacing: typography.tracking.tight,
     fontVariant: ['tabular-nums'],
   },
   statsGrid: {

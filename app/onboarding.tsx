@@ -38,19 +38,22 @@ export default function OnboardingScreen() {
           />
         </View>
 
-        <Card style={styles.card}>
+        <Card variant="instrument" style={styles.card}>
           <View
             style={[
               styles.iconBox,
-              { backgroundColor: colors.primarySoft },
+              { backgroundColor: '#1E2220', borderColor: '#2E3330', borderWidth: 1 },
             ]}
           >
-            <Icon size={28} color={colors.primary} />
+            <Icon size={28} color={colors.accent} />
           </View>
           <Text
             style={[
               styles.title,
-              { color: colors.text, fontFamily: typography.fonts.bold },
+              {
+                color: colors.textOnInstrument,
+                fontFamily: typography.fonts.bold,
+              },
             ]}
           >
             {current.title}
@@ -58,7 +61,10 @@ export default function OnboardingScreen() {
           <Text
             style={[
               styles.body,
-              { color: colors.textMuted, fontFamily: typography.fonts.regular },
+              {
+                color: colors.textMutedOnInstrument,
+                fontFamily: typography.fonts.regular,
+              },
             ]}
           >
             {current.body}

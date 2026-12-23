@@ -4,11 +4,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Bookmark, Calculator, Check, Edit3, Share2 } from 'lucide-react-native';
 import {
   BreakdownAccordion,
+  BreakEvenTimeline,
   Button,
   Card,
   CompareBarChart,
   CostDonutChart,
-  CumulativeLineChart,
+  DecisionBalance,
   EmptyState,
   InsightCard,
   Pill,
@@ -550,6 +551,17 @@ export default function ResultScreen() {
           message={computed.insightMessage}
         />
 
+        {computed.kind === 'compare' ? (
+          <DecisionBalance
+            labelA={computed.barA.label}
+            valueA={computed.barA.formatted}
+            labelB={computed.barB.label}
+            valueB={computed.barB.formatted}
+            winner={computed.winner}
+            thresholdText={computed.insightMessage}
+          />
+        ) : null}
+
         <Card style={styles.chartCard}>
           <Text
             style={[
@@ -583,23 +595,15 @@ export default function ResultScreen() {
         {computed.kind === 'compare' &&
         computed.seriesA &&
         computed.seriesB ? (
-          <Card style={styles.chartCard}>
-            <Text
-              style={[
-                styles.cardTitle,
-                { color: colors.text, fontFamily: typography.fonts.semibold },
-              ]}
-            >
-              Cumulative Cost Over Time
-            </Text>
-            <CumulativeLineChart
-              labelA={activeDraft.optionAName}
-              labelB={activeDraft.optionBName}
-              seriesA={computed.seriesA}
-              seriesB={computed.seriesB}
-              crossoverMonth={computed.crossoverMonth}
-            />
-          </Card>
+          <BreakEvenTimeline
+            labelA={activeDraft.optionAName}
+            labelB={activeDraft.optionBName}
+            seriesA={computed.seriesA}
+            seriesB={computed.seriesB}
+            crossoverMonth={computed.crossoverMonth}
+            currency={currency}
+            locale={locale}
+          />
         ) : null}
 
         <Card style={styles.chartCard}>

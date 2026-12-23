@@ -10,12 +10,15 @@ import {
 import { radius, spacing } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
+export type CardVariant = 'default' | 'recessed' | 'instrument';
+
 interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   accessibilityLabel?: string;
   padded?: boolean;
+  variant?: CardVariant;
 }
 
 export function Card({
@@ -24,17 +27,33 @@ export function Card({
   onPress,
   accessibilityLabel,
   padded = true,
+  variant = 'default',
 }: CardProps) {
   const { colors, isDark } = useTheme();
+
+  const surfaceBg =
+    variant === 'instrument'
+      ? colors.surfaceInstrument
+      : variant === 'recessed'
+        ? colors.surfaceAlt
+        : colors.surface;
+
+  const surfaceBorder =
+    variant === 'instrument' ? colors.metallicBorder : colors.border;
 
   const cardStyle: ViewStyle[] = [
     styles.card,
     {
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
+      backgroundColor: surfaceBg,
+      borderColor: surfaceBorder,
       borderWidth: 1,
     },
-    !isDark && Platform.OS !== 'android' ? styles.lightShadow : undefined,
+    !isDark && variant === 'default' && Platform.OS !== 'android'
+      ? styles.contactShadow
+      : undefined,
+    !isDark && variant === 'instrument' && Platform.OS !== 'android'
+      ? styles.instrumentShadow
+      : undefined,
     !isDark && Platform.OS === 'android' ? styles.androidElevation : undefined,
     padded ? styles.padded : undefined,
   ].filter(Boolean) as ViewStyle[];
@@ -66,16 +85,23 @@ const styles = StyleSheet.create({
   padded: {
     padding: spacing[4],
   },
-  lightShadow: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+  contactShadow: {
+    shadowColor: '#141615',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+  },
+  instrumentShadow: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
   },
   androidElevation: {
     elevation: 2,
   },
   pressed: {
-    opacity: 0.9,
+    opacity: 0.94,
+    transform: [{ translateY: 1 }],
   },
 });

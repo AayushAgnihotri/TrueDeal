@@ -42,8 +42,11 @@ export default function HistoryScreen() {
 
   return (
     <Screen>
+      <Pill label="SAVED DECISIONS" tone="neutral" />
+      <View style={{ height: 8 }} />
       <SectionHeader
         title={en.history.title}
+        subtitle="Stored locally on this device. Tap any decision to reopen or adjust."
         action={
           items.length > 0 ? (
             <Button

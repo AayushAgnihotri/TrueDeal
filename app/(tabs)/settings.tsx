@@ -115,7 +115,12 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <SectionHeader title={en.settings.title} />
+      <Pill label="CONFIGURATION" tone="neutral" />
+      <View style={{ height: 8 }} />
+      <SectionHeader
+        title={en.settings.title}
+        subtitle="Currency, theme, and local JSON backup."
+      />
 
       <View style={styles.stack}>
         <Card style={styles.card}>
