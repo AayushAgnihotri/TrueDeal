@@ -1,18 +1,19 @@
 import { create } from 'zustand';
+import {
+  loadSettings,
+  PersistedSettings,
+  saveSettings,
+} from '@/src/services/storage';
 import { ThemeMode } from '@/src/theme/tokens';
 
-export interface SettingsState {
-  currency: string;
-  locale: string;
-  theme: ThemeMode;
-  defaultYears: number;
-  onboardingDone: boolean;
+export interface SettingsState extends PersistedSettings {
+  hydrated: boolean;
+  hydrate: () => Promise<void>;
   setCurrency: (currency: string) => void;
   setLocale: (locale: string) => void;
   setTheme: (theme: ThemeMode) => void;
   setDefaultYears: (years: number) => void;
   setOnboardingDone: (done: boolean) => void;
-  hydrateSettings: (partial: Partial<SettingsState>) => void;
 }
 
 function detectDeviceLocale(): string {
@@ -45,16 +46,49 @@ function detectDefaultCurrency(locale: string): string {
 const initialLocale = detectDeviceLocale();
 const initialCurrency = detectDefaultCurrency(initialLocale);
 
-export const useSettingsStore = create<SettingsState>((set) => ({
+function persistCurrent(state: SettingsState) {
+  void saveSettings({
+    currency: state.currency,
+    locale: state.locale,
+    theme: state.theme,
+    defaultYears: state.defaultYears,
+    onboardingDone: state.onboardingDone,
+  });
+}
+
+export const useSettingsStore = create<SettingsState>((set, get) => ({
   currency: initialCurrency,
   locale: initialLocale,
   theme: 'system',
   defaultYears: 3,
   onboardingDone: false,
-  setCurrency: (currency) => set({ currency }),
-  setLocale: (locale) => set({ locale }),
-  setTheme: (theme) => set({ theme }),
-  setDefaultYears: (defaultYears) => set({ defaultYears }),
-  setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
-  hydrateSettings: (partial) => set((state) => ({ ...state, ...partial })),
+  hydrated: false,
+  hydrate: async () => {
+    const stored = await loadSettings();
+    set((state) => ({
+      ...state,
+      ...(stored ?? {}),
+      hydrated: true,
+    }));
+  },
+  setCurrency: (currency) => {
+    set({ currency });
+    persistCurrent(get());
+  },
+  setLocale: (locale) => {
+    set({ locale });
+    persistCurrent(get());
+  },
+  setTheme: (theme) => {
+    set({ theme });
+    persistCurrent(get());
+  },
+  setDefaultYears: (defaultYears) => {
+    set({ defaultYears });
+    persistCurrent(get());
+  },
+  setOnboardingDone: (onboardingDone) => {
+    set({ onboardingDone });
+    persistCurrent(get());
+  },
 }));

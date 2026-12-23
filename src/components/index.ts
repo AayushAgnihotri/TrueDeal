@@ -13,6 +13,7 @@ export * from './ResultHero';
 export * from './Screen';
 export * from './SectionHeader';
 export * from './SegmentedControl';
+export * from './ShareCard';
 export * from './SliderField';
 export * from './TemplateForm';
 export * from './Tooltip';

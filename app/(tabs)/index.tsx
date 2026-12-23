@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -13,6 +13,7 @@ import {
   Zap,
 } from 'lucide-react-native';
 import {
+  Button,
   Card,
   EmptyState,
   Pill,
@@ -20,6 +21,10 @@ import {
   SectionHeader,
 } from '@/src/components';
 import { en } from '@/src/i18n/en';
+import { HistoryItem } from '@/src/services/storage';
+import { useHistoryStore } from '@/src/store/historyStore';
+import { useInputsStore } from '@/src/store/inputsStore';
+import { useSettingsStore } from '@/src/store/settingsStore';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
@@ -61,6 +66,30 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const router = useRouter();
   const isWide = width >= layout.tabletBreakpoint;
+
+  const { onboardingDone, hydrated } = useSettingsStore();
+  const { items } = useHistoryStore();
+  const { setActiveDraft } = useInputsStore();
+
+  useEffect(() => {
+    if (hydrated && !onboardingDone) {
+      router.replace('/onboarding');
+    }
+  }, [hydrated, onboardingDone, router]);
+
+  const recentItems = items.slice(0, 3);
+
+  const openSaved = (item: HistoryItem) => {
+    setActiveDraft({
+      templateId: item.templateId,
+      optionAName: item.optionAName,
+      optionBName: item.optionBName,
+      optionA: item.inputs.a,
+      optionB: item.inputs.b,
+      valueOfTimePerHour: item.inputs.valueOfTimePerHour,
+    });
+    router.push(`/result/${item.id}`);
+  };
 
   return (
     <Screen>
@@ -206,12 +235,64 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title={en.home.recentTitle} />
-        <EmptyState
-          icon={<Clock size={22} color={colors.textMuted} />}
-          title={en.home.recentEmptyTitle}
-          body={en.home.recentEmptyBody}
+        <SectionHeader
+          title={en.home.recentTitle}
+          action={
+            items.length > 3 ? (
+              <Button
+                label="View all"
+                variant="ghost"
+                onPress={() => router.push('/history')}
+              />
+            ) : undefined
+          }
         />
+        {recentItems.length === 0 ? (
+          <EmptyState
+            icon={<Clock size={22} color={colors.textMuted} />}
+            title={en.home.recentEmptyTitle}
+            body={en.home.recentEmptyBody}
+          />
+        ) : (
+          <View style={styles.recentStack}>
+            {recentItems.map((item) => (
+              <Card
+                key={item.id}
+                onPress={() => openSaved(item)}
+                style={styles.recentCard}
+              >
+                <View style={styles.recentRow}>
+                  <View style={styles.recentLeft}>
+                    <Text
+                      style={[
+                        styles.recentTitle,
+                        {
+                          color: colors.text,
+                          fontFamily: typography.fonts.semibold,
+                        },
+                      ]}
+                    >
+                      {item.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.recentSub,
+                        {
+                          color: colors.primary,
+                          fontFamily: typography.fonts.medium,
+                        },
+                      ]}
+                    >
+                      {item.resultSnapshot.headlineLabel}:{' '}
+                      {item.resultSnapshot.headlineValue}
+                    </Text>
+                  </View>
+                  <ArrowRight size={16} color={colors.textMuted} />
+                </View>
+              </Card>
+            ))}
+          </View>
+        )}
       </View>
     </Screen>
   );
@@ -288,5 +369,29 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: typography.sizes.sm,
     lineHeight: typography.lineHeights.sm,
+  },
+  recentStack: {
+    gap: spacing[2],
+  },
+  recentCard: {
+    paddingVertical: spacing[3],
+  },
+  recentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[3],
+  },
+  recentLeft: {
+    flex: 1,
+    gap: 2,
+  },
+  recentTitle: {
+    fontSize: typography.sizes.md,
+    lineHeight: typography.lineHeights.md,
+  },
+  recentSub: {
+    fontSize: typography.sizes.xs,
+    lineHeight: typography.lineHeights.xs,
   },
 });

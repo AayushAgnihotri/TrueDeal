@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Bookmark, Calculator, Edit3, Share2 } from 'lucide-react-native';
+import { Bookmark, Calculator, Check, Edit3, Share2 } from 'lucide-react-native';
 import {
   BreakdownAccordion,
   Button,
@@ -11,9 +11,11 @@ import {
   CumulativeLineChart,
   EmptyState,
   InsightCard,
+  Pill,
   ResultHero,
   Screen,
   SectionHeader,
+  ShareCard,
   SliderField,
 } from '@/src/components';
 import {
@@ -27,6 +29,8 @@ import {
   formatMoney,
 } from '@/src/engine';
 import { en } from '@/src/i18n/en';
+import { shareSummaryText } from '@/src/services/share';
+import { useHistoryStore } from '@/src/store/historyStore';
 import { DraftCalculation, useInputsStore } from '@/src/store/inputsStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { TEMPLATES } from '@/src/templates';
@@ -490,10 +494,14 @@ export default function ResultScreen() {
   const router = useRouter();
   const { currency, locale } = useSettingsStore();
   const { activeDraft } = useInputsStore();
+  const { saveDraftToHistory } = useHistoryStore();
 
   const [sensitivityOverride, setSensitivityOverride] = useState<number | null>(
     null,
   );
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState('');
 
   const computed = useComputedResult(
     activeDraft,
@@ -636,18 +644,92 @@ export default function ResultScreen() {
             icon={<Edit3 size={16} color={colors.text} />}
           />
           <Button
-            label={en.result.save}
+            label={savedNotice ? 'Saved' : en.result.save}
             variant="secondary"
-            onPress={() => router.push('/history')}
-            icon={<Bookmark size={16} color={colors.text} />}
+            onPress={() => {
+              saveDraftToHistory(activeDraft, templateTitle, {
+                headlineLabel: computed.heroLabel,
+                headlineValue: computed.heroValue,
+                winner:
+                  computed.kind === 'compare' ? computed.winner : undefined,
+              });
+              setSavedNotice(true);
+            }}
+            icon={
+              savedNotice ? (
+                <Check size={16} color={colors.success} />
+              ) : (
+                <Bookmark size={16} color={colors.text} />
+              )
+            }
           />
           <Button
             label={en.result.share}
-            onPress={() => {}}
+            onPress={() => {
+              setShareFeedback('');
+              setShareOpen(true);
+            }}
             icon={<Share2 size={16} color={colors.onPrimary} />}
           />
         </View>
+
+        {savedNotice ? (
+          <Pill label="Saved to History on this device" tone="success" />
+        ) : null}
       </View>
+
+      <Modal
+        visible={shareOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShareOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <Card style={styles.shareModalCard}>
+            <ShareCard
+              title={templateTitle}
+              headlineLabel={computed.heroLabel}
+              headlineValue={computed.heroValue}
+              insight={computed.insightMessage}
+              winnerLabel={
+                computed.kind === 'compare' ? computed.winnerLabel : undefined
+              }
+            />
+            {shareFeedback ? (
+              <Pill label={shareFeedback} tone="primary" />
+            ) : null}
+            <View style={styles.actionsRow}>
+              <Button
+                label="Share / Copy Summary"
+                onPress={async () => {
+                  const res = await shareSummaryText({
+                    title: templateTitle,
+                    headlineLabel: computed.heroLabel,
+                    headlineValue: computed.heroValue,
+                    insight: computed.insightMessage,
+                    winnerLabel:
+                      computed.kind === 'compare'
+                        ? computed.winnerLabel
+                        : undefined,
+                  });
+                  setShareFeedback(
+                    res === 'copied'
+                      ? 'Copied to clipboard!'
+                      : res === 'shared'
+                        ? 'Shared!'
+                        : 'Copy failed; try selecting text.',
+                  );
+                }}
+              />
+              <Button
+                label={en.common.cancel}
+                variant="secondary"
+                onPress={() => setShareOpen(false)}
+              />
+            </View>
+          </Card>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -671,6 +753,18 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: spacing[3],
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing[4],
+  },
+  shareModalCard: {
+    width: '100%',
+    maxWidth: 400,
     gap: spacing[3],
   },
 });

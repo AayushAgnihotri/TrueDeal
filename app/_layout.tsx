@@ -16,6 +16,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useHistoryStore } from '@/src/store/historyStore';
+import { useSettingsStore } from '@/src/store/settingsStore';
 import { ThemeProvider } from '@/src/theme/ThemeProvider';
 import { useTheme } from '@/src/theme/useTheme';
 
@@ -35,6 +37,15 @@ export default function RootLayout() {
     Inter_700Bold,
   });
 
+  const hydrateSettings = useSettingsStore((s) => s.hydrate);
+  const hydrateHistory = useHistoryStore((s) => s.hydrate);
+  const persistedTheme = useSettingsStore((s) => s.theme);
+
+  useEffect(() => {
+    void hydrateSettings();
+    void hydrateHistory();
+  }, [hydrateSettings, hydrateHistory]);
+
   useEffect(() => {
     if (error) throw error;
   }, [error]);
@@ -51,7 +62,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
+      <ThemeProvider initialMode={persistedTheme}>
         <RootLayoutNav />
       </ThemeProvider>
     </SafeAreaProvider>
@@ -59,7 +70,15 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
-  const { colors, isDark } = useTheme();
+  const { colors, isDark, setMode } = useTheme();
+  const storeTheme = useSettingsStore((s) => s.theme);
+  const hydrated = useSettingsStore((s) => s.hydrated);
+
+  useEffect(() => {
+    if (hydrated) {
+      setMode(storeTheme);
+    }
+  }, [hydrated, storeTheme, setMode]);
 
   const navTheme = {
     ...(isDark ? DarkTheme : DefaultTheme),

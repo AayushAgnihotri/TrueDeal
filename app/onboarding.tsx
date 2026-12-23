@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { ShieldCheck, Sparkles, TrendingUp } from 'lucide-react-native';
 import { Button, Card, Pill, Screen } from '@/src/components';
 import { en } from '@/src/i18n/en';
+import { useSettingsStore } from '@/src/store/settingsStore';
 import { spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
@@ -12,12 +13,18 @@ const CARD_ICONS = [Sparkles, TrendingUp, ShieldCheck];
 export default function OnboardingScreen() {
   const { colors } = useTheme();
   const router = useRouter();
+  const setOnboardingDone = useSettingsStore((s) => s.setOnboardingDone);
   const [step, setStep] = useState(0);
 
   const cards = en.onboarding.cards;
   const current = cards[step];
   const Icon = CARD_ICONS[step];
   const isLast = step === cards.length - 1;
+
+  const finish = () => {
+    setOnboardingDone(true);
+    router.replace('/');
+  };
 
   return (
     <Screen scroll={false}>
@@ -27,7 +34,7 @@ export default function OnboardingScreen() {
           <Button
             label={en.onboarding.skip}
             variant="ghost"
-            onPress={() => router.replace('/')}
+            onPress={finish}
           />
         </View>
 
@@ -64,7 +71,7 @@ export default function OnboardingScreen() {
             fullWidth
             onPress={() => {
               if (isLast) {
-                router.replace('/');
+                finish();
               } else {
                 setStep((s) => s + 1);
               }
