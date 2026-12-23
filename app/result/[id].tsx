@@ -1,42 +1,624 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Bookmark, Calculator, Edit3, Share2 } from 'lucide-react-native';
 import {
+  BreakdownAccordion,
   Button,
   Card,
+  CompareBarChart,
+  CostDonutChart,
+  CumulativeLineChart,
+  EmptyState,
+  InsightCard,
+  ResultHero,
   Screen,
   SectionHeader,
-  WinnerBadge,
+  SliderField,
 } from '@/src/components';
+import {
+  buildCumulativeCostSeries,
+  calculateApplianceTco,
+  calculateDeviceTco,
+  calculateSubscriptionTco,
+  compareDeviceProducts,
+  compareJobs,
+  compareSubscriptionPlans,
+  formatMoney,
+} from '@/src/engine';
 import { en } from '@/src/i18n/en';
+import { DraftCalculation, useInputsStore } from '@/src/store/inputsStore';
+import { useSettingsStore } from '@/src/store/settingsStore';
+import { TEMPLATES } from '@/src/templates';
 import { spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
+
+function useComputedResult(
+  draft: DraftCalculation | null,
+  sensitivityOverride: number | null,
+  currency: string,
+  locale: string,
+) {
+  return useMemo(() => {
+    if (!draft) return null;
+    const a = { ...draft.optionA };
+    const b = draft.optionB ? { ...draft.optionB } : undefined;
+    let timeRate = draft.valueOfTimePerHour ?? 0;
+
+    if (sensitivityOverride !== null) {
+      if (
+        draft.templateId === 'device' ||
+        draft.templateId === 'appliance' ||
+        draft.templateId === 'compare-product'
+      ) {
+        a.ownershipYears = sensitivityOverride;
+        if (b) b.ownershipYears = sensitivityOverride;
+      } else if (draft.templateId === 'subscription') {
+        a.durationMonths = sensitivityOverride;
+      } else if (draft.templateId === 'compare-subscription') {
+        a.months = sensitivityOverride;
+      } else if (draft.templateId === 'job') {
+        timeRate = sensitivityOverride;
+      }
+    }
+
+    if (draft.templateId === 'device') {
+      const res = calculateDeviceTco({
+        purchasePrice: a.purchasePrice ?? 0,
+        accessories: a.accessories ?? 0,
+        setupOneTime: a.setupOneTime ?? 0,
+        extendedWarranty: a.extendedWarranty ?? 0,
+        monthlyRecurring: a.monthlyRecurring ?? 0,
+        expectedRepairs: a.expectedRepairs ?? 0,
+        ownershipYears: a.ownershipYears ?? 3,
+        resaleValue: a.resaleValue ?? 0,
+        hoursPerDay: a.hoursPerDay ? a.hoursPerDay : undefined,
+        usesPerYear: a.usesPerYear ? a.usesPerYear : undefined,
+      });
+      return {
+        kind: 'truecost' as const,
+        heroLabel: 'True Cost / month',
+        heroValue: formatMoney(res.value.perMonth, currency, locale),
+        stats: [
+          {
+            label: 'Total Cost',
+            value: formatMoney(res.value.totalCost, currency, locale),
+          },
+          {
+            label: 'Per Day',
+            value: formatMoney(res.value.perDay, currency, locale),
+          },
+          ...(res.value.perUse !== null
+            ? [
+                {
+                  label: 'Per Use',
+                  value: formatMoney(res.value.perUse, currency, locale),
+                },
+              ]
+            : []),
+        ],
+        donutSlices: res.breakdown
+          .filter((item) => !item.isDeduction && item.amount > 0)
+          .map((item) => ({
+            label: item.label,
+            value: item.amount,
+            formattedValue: formatMoney(item.amount, currency, locale),
+          })),
+        centerLabel: 'Total',
+        centerValue: formatMoney(res.value.totalCost, currency, locale),
+        insightTitle: 'Ownership Insight',
+        insightMessage: `Over ${a.ownershipYears ?? 3} years, resale recovers ${formatMoney(res.value.resaleValue, currency, locale)}, bringing your real cost to ${formatMoney(res.value.perMonth, currency, locale)}/month.`,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Ownership duration',
+          value: a.ownershipYears ?? 3,
+          min: 0.5,
+          max: 10,
+          step: 0.5,
+          suffix: 'yrs',
+        },
+      };
+    }
+
+    if (draft.templateId === 'appliance') {
+      const res = calculateApplianceTco({
+        purchasePrice: a.purchasePrice ?? 0,
+        installation: a.installation ?? 0,
+        powerWatts: a.powerWatts ?? 0,
+        hoursPerDay: a.hoursPerDay ?? 0,
+        daysPerYear: a.daysPerYear ?? 365,
+        tariffPerKWh: a.tariffPerKWh ?? 0,
+        annualMaintenance: a.annualMaintenance ?? 0,
+        expectedRepairs: a.expectedRepairs ?? 0,
+        ownershipYears: a.ownershipYears ?? 5,
+        resaleValue: a.resaleValue ?? 0,
+        ratedKWhPerYear: a.ratedKWhPerYear ? a.ratedKWhPerYear : undefined,
+      });
+      return {
+        kind: 'truecost' as const,
+        heroLabel: 'True Cost / month',
+        heroValue: formatMoney(res.value.perMonth, currency, locale),
+        stats: [
+          {
+            label: 'Total Cost',
+            value: formatMoney(res.value.totalCost, currency, locale),
+          },
+          {
+            label: 'Energy Cost',
+            value: formatMoney(res.value.energyCost, currency, locale),
+          },
+          {
+            label: 'Per Hour',
+            value: formatMoney(res.value.perHourOfUse, currency, locale),
+          },
+        ],
+        donutSlices: res.breakdown
+          .filter((item) => !item.isDeduction && item.amount > 0)
+          .map((item) => ({
+            label: item.label,
+            value: item.amount,
+            formattedValue: formatMoney(item.amount, currency, locale),
+          })),
+        centerLabel: 'Total',
+        centerValue: formatMoney(res.value.totalCost, currency, locale),
+        insightTitle: 'Energy Impact',
+        insightMessage: `Electricity accounts for ${formatMoney(res.value.energyCost, currency, locale)} (${res.value.kWhPerYear} kWh/yr) over ${a.ownershipYears ?? 5} years.`,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Ownership duration',
+          value: a.ownershipYears ?? 5,
+          min: 1,
+          max: 20,
+          step: 1,
+          suffix: 'yrs',
+        },
+      };
+    }
+
+    if (draft.templateId === 'subscription') {
+      const res = calculateSubscriptionTco({
+        monthlyPrice: a.monthlyPrice ?? 0,
+        durationMonths: Math.max(1, Math.round(a.durationMonths ?? 12)),
+        annualIncreasePct: a.annualIncreasePct ?? 0,
+        usesPerMonth: a.usesPerMonth ?? 0,
+        monthsActuallyUsed:
+          a.monthsActuallyUsed !== undefined
+            ? Math.round(a.monthsActuallyUsed)
+            : undefined,
+      });
+      return {
+        kind: 'truecost' as const,
+        heroLabel: 'Average / month',
+        heroValue: formatMoney(res.value.averagePerMonth, currency, locale),
+        stats: [
+          {
+            label: 'Total Spend',
+            value: formatMoney(res.value.totalCost, currency, locale),
+          },
+          {
+            label: 'Cost / Use',
+            value: formatMoney(res.value.costPerUse, currency, locale),
+          },
+          {
+            label: 'Wasted Spend',
+            value: formatMoney(res.value.wastedSpend, currency, locale),
+          },
+        ],
+        donutSlices: [
+          {
+            label: 'Active value',
+            value: Math.max(0, res.value.totalCost - res.value.wastedSpend),
+            formattedValue: formatMoney(
+              Math.max(0, res.value.totalCost - res.value.wastedSpend),
+              currency,
+              locale,
+            ),
+          },
+          ...(res.value.wastedSpend > 0
+            ? [
+                {
+                  label: 'Unused months',
+                  value: res.value.wastedSpend,
+                  formattedValue: formatMoney(res.value.wastedSpend, currency, locale),
+                },
+              ]
+            : []),
+        ],
+        centerLabel: 'Total',
+        centerValue: formatMoney(res.value.totalCost, currency, locale),
+        insightTitle: 'Usage Insight',
+        insightMessage:
+          res.value.wastedSpend > 0
+            ? `Unused months cost you ${formatMoney(res.value.wastedSpend, currency, locale)}. Effective cost per use is ${formatMoney(res.value.effectiveCostPerUse, currency, locale)}.`
+            : `At ${a.usesPerMonth ?? 0} uses/month, each session costs ${formatMoney(res.value.costPerUse, currency, locale)}.`,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Commitment duration',
+          value: Math.round(a.durationMonths ?? 24),
+          min: 1,
+          max: 60,
+          step: 1,
+          suffix: 'mo',
+        },
+      };
+    }
+
+    if (draft.templateId === 'compare-subscription') {
+      const months = Math.max(1, Math.round(a.months ?? 12));
+      const res = compareSubscriptionPlans({
+        monthlyPrice: a.monthlyPrice ?? 0,
+        annualPrice: a.annualPrice ?? 0,
+        months,
+      });
+      const winner: 'a' | 'b' | 'tie' =
+        res.value.status === 'monthly_cheaper'
+          ? 'a'
+          : res.value.status === 'annual_cheaper'
+            ? 'b'
+            : 'tie';
+      return {
+        kind: 'compare' as const,
+        heroLabel: 'Total Difference',
+        heroValue: formatMoney(Math.abs(res.value.savingWithAnnual), currency, locale),
+        winnerLabel:
+          winner === 'b' ? 'Annual Wins' : winner === 'a' ? 'Monthly Wins' : 'Tie',
+        stats: [
+          {
+            label: 'Monthly Plan',
+            value: formatMoney(res.value.monthlyPlanTotal, currency, locale),
+          },
+          {
+            label: 'Annual Plan',
+            value: formatMoney(res.value.annualPlanTotal, currency, locale),
+          },
+          {
+            label: 'Break-even',
+            value:
+              res.value.breakEvenMonths !== null
+                ? `${res.value.breakEvenMonths} mo`
+                : '—',
+          },
+        ],
+        barA: {
+          label: 'Monthly Plan',
+          value: res.value.monthlyPlanTotal,
+          formatted: formatMoney(res.value.monthlyPlanTotal, currency, locale),
+        },
+        barB: {
+          label: 'Annual Plan',
+          value: res.value.annualPlanTotal,
+          formatted: formatMoney(res.value.annualPlanTotal, currency, locale),
+        },
+        winner,
+        seriesA: buildCumulativeCostSeries(0, a.monthlyPrice ?? 0, months, 0),
+        seriesB: buildCumulativeCostSeries(
+          a.annualPrice ?? 0,
+          0,
+          months,
+          0,
+        ),
+        crossoverMonth: res.value.breakEvenMonths,
+        insightTitle: 'Plan Flip Point',
+        insightMessage: res.value.message,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Expected duration',
+          value: months,
+          min: 1,
+          max: 36,
+          step: 1,
+          suffix: 'mo',
+        },
+      };
+    }
+
+    if (draft.templateId === 'job') {
+      const res = compareJobs(
+        {
+          monthlySalary: a.monthlySalary ?? 0,
+          monthlyBenefitsValue: a.monthlyBenefitsValue ?? 0,
+          commuteCostPerMonth: a.commuteCostPerMonth ?? 0,
+          workHoursPerDay: a.workHoursPerDay ?? 8,
+          commuteHoursPerDay: a.commuteHoursPerDay ?? 0,
+          workDaysPerMonth: a.workDaysPerMonth ?? 22,
+          otherMonthlyCosts: a.otherMonthlyCosts ?? 0,
+        },
+        {
+          monthlySalary: b?.monthlySalary ?? 0,
+          monthlyBenefitsValue: b?.monthlyBenefitsValue ?? 0,
+          commuteCostPerMonth: b?.commuteCostPerMonth ?? 0,
+          workHoursPerDay: b?.workHoursPerDay ?? 8,
+          commuteHoursPerDay: b?.commuteHoursPerDay ?? 0,
+          workDaysPerMonth: b?.workDaysPerMonth ?? 22,
+          otherMonthlyCosts: b?.otherMonthlyCosts ?? 0,
+        },
+        timeRate,
+      );
+      const winner = res.value.winnerByTimeValue;
+      const winnerLabel =
+        winner === 'a'
+          ? `${draft.optionAName} Wins`
+          : winner === 'b'
+            ? `${draft.optionBName} Wins`
+            : 'Tie';
+      return {
+        kind: 'compare' as const,
+        heroLabel: `Net Value @ ${formatMoney(timeRate, currency, locale)}/hr`,
+        heroValue: formatMoney(
+          winner === 'b'
+            ? res.value.jobB.netValueAtRate
+            : res.value.jobA.netValueAtRate,
+          currency,
+          locale,
+        ),
+        winnerLabel,
+        stats: [
+          {
+            label: `${draft.optionAName} Net`,
+            value: formatMoney(res.value.jobA.netMonthly, currency, locale),
+          },
+          {
+            label: `${draft.optionBName} Net`,
+            value: formatMoney(res.value.jobB.netMonthly, currency, locale),
+          },
+          {
+            label: `${draft.optionAName} Hourly`,
+            value: formatMoney(res.value.jobA.effectiveHourly, currency, locale),
+          },
+          {
+            label: `${draft.optionBName} Hourly`,
+            value: formatMoney(res.value.jobB.effectiveHourly, currency, locale),
+          },
+        ],
+        barA: {
+          label: `${draft.optionAName} (${res.value.jobA.committedHours} hrs)`,
+          value: res.value.jobA.netMonthly,
+          formatted: formatMoney(res.value.jobA.netMonthly, currency, locale),
+        },
+        barB: {
+          label: `${draft.optionBName} (${res.value.jobB.committedHours} hrs)`,
+          value: res.value.jobB.netMonthly,
+          formatted: formatMoney(res.value.jobB.netMonthly, currency, locale),
+        },
+        winner,
+        seriesA: null,
+        seriesB: null,
+        crossoverMonth: null,
+        insightTitle: 'Value-of-Time Threshold',
+        insightMessage: res.value.headlineMessage,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Your value of 1 free hour',
+          value: timeRate,
+          min: 0,
+          max: currency === 'INR' ? 2000 : 200,
+          step: currency === 'INR' ? 25 : 5,
+          suffix: '/hr',
+        },
+      };
+    }
+
+    const res = compareDeviceProducts(
+      {
+        purchasePrice: a.purchasePrice ?? 0,
+        accessories: a.accessories ?? 0,
+        setupOneTime: a.setupOneTime ?? 0,
+        extendedWarranty: a.extendedWarranty ?? 0,
+        monthlyRecurring: a.monthlyRecurring ?? 0,
+        expectedRepairs: a.expectedRepairs ?? 0,
+        ownershipYears: a.ownershipYears ?? 3,
+        resaleValue: a.resaleValue ?? 0,
+      },
+      {
+        purchasePrice: b?.purchasePrice ?? 0,
+        accessories: b?.accessories ?? 0,
+        setupOneTime: b?.setupOneTime ?? 0,
+        extendedWarranty: b?.extendedWarranty ?? 0,
+        monthlyRecurring: b?.monthlyRecurring ?? 0,
+        expectedRepairs: b?.expectedRepairs ?? 0,
+        ownershipYears: a.ownershipYears ?? 3,
+        resaleValue: b?.resaleValue ?? 0,
+      },
+    );
+    const winnerLabel =
+      res.value.winner === 'a'
+        ? `${draft.optionAName} Wins`
+        : res.value.winner === 'b'
+          ? `${draft.optionBName} Wins`
+          : 'Tie';
+    return {
+      kind: 'compare' as const,
+      heroLabel: 'Total Savings',
+      heroValue: formatMoney(res.value.differenceTotal, currency, locale),
+      winnerLabel,
+      stats: [
+        {
+          label: `${draft.optionAName} Total`,
+          value: formatMoney(res.value.optionA.totalCost, currency, locale),
+        },
+        {
+          label: `${draft.optionBName} Total`,
+          value: formatMoney(res.value.optionB.totalCost, currency, locale),
+        },
+        {
+          label: 'Per Month Diff',
+          value: formatMoney(res.value.differencePerMonth, currency, locale),
+        },
+      ],
+      barA: {
+        label: draft.optionAName,
+        value: res.value.optionA.totalCost,
+        formatted: formatMoney(res.value.optionA.totalCost, currency, locale),
+      },
+      barB: {
+        label: draft.optionBName,
+        value: res.value.optionB.totalCost,
+        formatted: formatMoney(res.value.optionB.totalCost, currency, locale),
+      },
+      winner: res.value.winner,
+      seriesA: buildCumulativeCostSeries(
+        res.value.optionA.upfrontCost,
+        res.value.optionA.runningPerMonth,
+        res.value.optionA.months,
+        res.value.optionA.resaleValue,
+      ),
+      seriesB: buildCumulativeCostSeries(
+        res.value.optionB.upfrontCost,
+        res.value.optionB.runningPerMonth,
+        res.value.optionB.months,
+        res.value.optionB.resaleValue,
+      ),
+      crossoverMonth: res.value.breakEvenMonths,
+      insightTitle: 'Break-even Point',
+      insightMessage: res.value.breakEvenMessage,
+      breakdown: res.breakdown,
+      sensitivity: {
+        label: 'Ownership duration',
+        value: a.ownershipYears ?? 3,
+        min: 0.5,
+        max: 10,
+        step: 0.5,
+        suffix: 'yrs',
+      },
+    };
+  }, [draft, sensitivityOverride, currency, locale]);
+}
 
 export default function ResultScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
   const router = useRouter();
+  const { currency, locale } = useSettingsStore();
+  const { activeDraft } = useInputsStore();
+
+  const [sensitivityOverride, setSensitivityOverride] = useState<number | null>(
+    null,
+  );
+
+  const computed = useComputedResult(
+    activeDraft,
+    sensitivityOverride,
+    currency,
+    locale,
+  );
+
+  if (!activeDraft || !computed) {
+    return (
+      <Screen>
+        <EmptyState
+          icon={<Calculator size={24} color={colors.textMuted} />}
+          title="No active calculation"
+          body="Start a TrueCost or BetterDeal template to view your detailed breakdown."
+          actionLabel={en.notFound.goHome}
+          onAction={() => router.replace('/')}
+        />
+      </Screen>
+    );
+  }
+
+  const templateTitle = TEMPLATES[activeDraft.templateId]?.title ?? 'Result';
   const isDraft = id === 'draft';
 
   return (
     <Screen>
-      <View style={styles.headerRow}>
-        <SectionHeader
-          title={isDraft ? en.result.draftTitle : en.result.savedTitle}
-          subtitle={isDraft ? 'Unsaved draft' : `ID: ${id}`}
-        />
-        <WinnerBadge label={en.common.winner} />
-      </View>
+      <SectionHeader
+        title={templateTitle}
+        subtitle={isDraft ? 'Live draft calculation' : `Saved · ${id}`}
+      />
 
-      <Card style={styles.card}>
-        <Text
-          style={[
-            styles.notice,
-            { color: colors.textMuted, fontFamily: typography.fonts.regular },
-          ]}
-        >
-          {en.result.placeholderNotice}
-        </Text>
+      <View style={styles.stack}>
+        <ResultHero
+          heroLabel={computed.heroLabel}
+          heroValue={computed.heroValue}
+          winnerLabel={
+            computed.kind === 'compare' ? computed.winnerLabel : undefined
+          }
+          stats={computed.stats}
+        />
+
+        <InsightCard
+          title={computed.insightTitle}
+          message={computed.insightMessage}
+        />
+
+        <Card style={styles.chartCard}>
+          <Text
+            style={[
+              styles.cardTitle,
+              { color: colors.text, fontFamily: typography.fonts.semibold },
+            ]}
+          >
+            {computed.kind === 'truecost'
+              ? 'Cost Composition'
+              : 'Side-by-Side Comparison'}
+          </Text>
+          {computed.kind === 'truecost' ? (
+            <CostDonutChart
+              slices={computed.donutSlices}
+              centerLabel={computed.centerLabel}
+              centerValue={computed.centerValue}
+            />
+          ) : (
+            <CompareBarChart
+              labelA={computed.barA.label}
+              valueA={computed.barA.value}
+              formattedA={computed.barA.formatted}
+              labelB={computed.barB.label}
+              valueB={computed.barB.value}
+              formattedB={computed.barB.formatted}
+              winner={computed.winner}
+            />
+          )}
+        </Card>
+
+        {computed.kind === 'compare' &&
+        computed.seriesA &&
+        computed.seriesB ? (
+          <Card style={styles.chartCard}>
+            <Text
+              style={[
+                styles.cardTitle,
+                { color: colors.text, fontFamily: typography.fonts.semibold },
+              ]}
+            >
+              Cumulative Cost Over Time
+            </Text>
+            <CumulativeLineChart
+              labelA={activeDraft.optionAName}
+              labelB={activeDraft.optionBName}
+              seriesA={computed.seriesA}
+              seriesB={computed.seriesB}
+              crossoverMonth={computed.crossoverMonth}
+            />
+          </Card>
+        ) : null}
+
+        <Card style={styles.chartCard}>
+          <Text
+            style={[
+              styles.cardTitle,
+              { color: colors.text, fontFamily: typography.fonts.semibold },
+            ]}
+          >
+            Sensitivity Check
+          </Text>
+          <SliderField
+            label={computed.sensitivity.label}
+            value={computed.sensitivity.value}
+            onChangeValue={setSensitivityOverride}
+            min={computed.sensitivity.min}
+            max={computed.sensitivity.max}
+            step={computed.sensitivity.step}
+            suffix={computed.sensitivity.suffix}
+          />
+        </Card>
+
+        <BreakdownAccordion
+          items={computed.breakdown}
+          currency={currency}
+          locale={locale}
+        />
+
         <Text
           style={[
             styles.disclaimer,
@@ -45,45 +627,50 @@ export default function ResultScreen() {
         >
           {en.app.disclaimer}
         </Text>
-      </Card>
 
-      <View style={styles.actions}>
-        <Button
-          label={en.result.edit}
-          variant="secondary"
-          onPress={() => router.back()}
-        />
-        <Button
-          label={en.notFound.goHome}
-          variant="ghost"
-          onPress={() => router.replace('/')}
-        />
+        <View style={styles.actionsRow}>
+          <Button
+            label={en.result.edit}
+            variant="secondary"
+            onPress={() => router.back()}
+            icon={<Edit3 size={16} color={colors.text} />}
+          />
+          <Button
+            label={en.result.save}
+            variant="secondary"
+            onPress={() => router.push('/history')}
+            icon={<Bookmark size={16} color={colors.text} />}
+          />
+          <Button
+            label={en.result.share}
+            onPress={() => {}}
+            icon={<Share2 size={16} color={colors.onPrimary} />}
+          />
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+  stack: {
+    gap: spacing[4],
+  },
+  chartCard: {
     gap: spacing[3],
   },
-  card: {
-    gap: spacing[3],
-    marginBottom: spacing[4],
-  },
-  notice: {
-    fontSize: typography.sizes.sm,
-    lineHeight: typography.lineHeights.sm,
+  cardTitle: {
+    fontSize: typography.sizes.md,
+    lineHeight: typography.lineHeights.md,
   },
   disclaimer: {
     fontSize: typography.sizes.xs,
     lineHeight: typography.lineHeights.xs,
+    textAlign: 'center',
   },
-  actions: {
+  actionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing[3],
   },
 });
