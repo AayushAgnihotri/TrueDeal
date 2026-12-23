@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
@@ -37,11 +37,16 @@ export function NumberField({
   const [text, setText] = useState(String(value));
   const [focused, setFocused] = useState(false);
 
-  useEffect(() => {
-    if (!focused) {
-      setText(Number.isFinite(value) ? String(value) : '0');
-    }
-  }, [value, focused]);
+  const displayedText = focused
+    ? text
+    : Number.isFinite(value)
+      ? String(value)
+      : '0';
+
+  const handleFocus = () => {
+    setText(Number.isFinite(value) ? String(value) : '0');
+    setFocused(true);
+  };
 
   const handleChangeText = (raw: string) => {
     const cleaned = raw.replace(/[^0-9.-]/g, '');
@@ -125,9 +130,9 @@ export function NumberField({
         ) : null}
 
         <TextInput
-          value={text}
+          value={displayedText}
           onChangeText={handleChangeText}
-          onFocus={() => setFocused(true)}
+          onFocus={handleFocus}
           onBlur={handleBlur}
           keyboardType="decimal-pad"
           placeholder={placeholder ?? '0'}

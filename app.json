@@ -7,10 +7,15 @@
     "icon": "./assets/images/icon.png",
     "scheme": "truedeal",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.truedeal.app"
     },
     "android": {
+      "package": "com.truedeal.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
