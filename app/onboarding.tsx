@@ -1,0 +1,117 @@
+import React, { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ShieldCheck, Sparkles, TrendingUp } from 'lucide-react-native';
+import { Button, Card, Pill, Screen } from '@/src/components';
+import { en } from '@/src/i18n/en';
+import { spacing, typography } from '@/src/theme/tokens';
+import { useTheme } from '@/src/theme/useTheme';
+
+const CARD_ICONS = [Sparkles, TrendingUp, ShieldCheck];
+
+export default function OnboardingScreen() {
+  const { colors } = useTheme();
+  const router = useRouter();
+  const [step, setStep] = useState(0);
+
+  const cards = en.onboarding.cards;
+  const current = cards[step];
+  const Icon = CARD_ICONS[step];
+  const isLast = step === cards.length - 1;
+
+  return (
+    <Screen scroll={false}>
+      <View style={styles.container}>
+        <View style={styles.topBar}>
+          <Pill label={`${step + 1} / ${cards.length}`} tone="neutral" />
+          <Button
+            label={en.onboarding.skip}
+            variant="ghost"
+            onPress={() => router.replace('/')}
+          />
+        </View>
+
+        <Card style={styles.card}>
+          <View
+            style={[
+              styles.iconBox,
+              { backgroundColor: colors.primarySoft },
+            ]}
+          >
+            <Icon size={28} color={colors.primary} />
+          </View>
+          <Text
+            style={[
+              styles.title,
+              { color: colors.text, fontFamily: typography.fonts.bold },
+            ]}
+          >
+            {current.title}
+          </Text>
+          <Text
+            style={[
+              styles.body,
+              { color: colors.textMuted, fontFamily: typography.fonts.regular },
+            ]}
+          >
+            {current.body}
+          </Text>
+        </Card>
+
+        <View style={styles.actions}>
+          <Button
+            label={isLast ? en.onboarding.getStarted : en.onboarding.next}
+            fullWidth
+            onPress={() => {
+              if (isLast) {
+                router.replace('/');
+              } else {
+                setStep((s) => s + 1);
+              }
+            }}
+          />
+        </View>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingVertical: spacing[6],
+  },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  card: {
+    padding: spacing[6],
+    gap: spacing[3],
+    alignItems: 'center',
+  },
+  iconBox: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing[2],
+  },
+  title: {
+    fontSize: typography.sizes.xl,
+    lineHeight: typography.lineHeights.xl,
+    textAlign: 'center',
+  },
+  body: {
+    fontSize: typography.sizes.md,
+    lineHeight: typography.lineHeights.md,
+    textAlign: 'center',
+    maxWidth: 420,
+  },
+  actions: {
+    gap: spacing[2],
+  },
+});
