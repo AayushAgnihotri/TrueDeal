@@ -10,6 +10,7 @@ import {
   CompareBarChart,
   CostDonutChart,
   DecisionBalance,
+  DecisionIntelligencePanel,
   EmptyState,
   InsightCard,
   Pill,
@@ -20,7 +21,10 @@ import {
   SliderField,
 } from '@/src/components';
 import {
+  analyzeTopCostDriver,
   buildCumulativeCostSeries,
+  buildJobTimeIntelligence,
+  buildProductMarginIntelligence,
   calculateApplianceTco,
   calculateDeviceTco,
   calculateSubscriptionTco,
@@ -563,6 +567,64 @@ export default function ResultScreen() {
   const templateTitle =
     TEMPLATES[resolvedSourceDraft.templateId]?.title ?? 'Result';
 
+  const topDriver = analyzeTopCostDriver(computed.breakdown, currency, locale);
+  const intelligenceInsights: string[] = [];
+  let opportunityPrincipal = 0;
+  let opportunityYears = 3;
+  let opportunityLabel = 'If total cost were invested instead';
+
+  if (resolvedSourceDraft.templateId === 'job' && computed.kind === 'compare') {
+    const aHrs =
+      ((resolvedSourceDraft.optionA.workHoursPerDay ?? 8) +
+        (resolvedSourceDraft.optionA.commuteHoursPerDay ?? 0)) *
+      (resolvedSourceDraft.optionA.workDaysPerMonth ?? 22);
+    const bHrs =
+      ((resolvedSourceDraft.optionB?.workHoursPerDay ?? 8) +
+        (resolvedSourceDraft.optionB?.commuteHoursPerDay ?? 0)) *
+      (resolvedSourceDraft.optionB?.workDaysPerMonth ?? 22);
+    intelligenceInsights.push(...buildJobTimeIntelligence(aHrs, bHrs));
+    opportunityPrincipal = Math.abs(
+      computed.barA.value - computed.barB.value,
+    ) * 12;
+    opportunityYears = 3;
+    opportunityLabel = 'If the annual pay difference were invested';
+  } else if (
+    resolvedSourceDraft.templateId === 'compare-product' &&
+    computed.kind === 'compare'
+  ) {
+    const yrs =
+      sensitivityOverride ?? resolvedSourceDraft.optionA.ownershipYears ?? 3;
+    intelligenceInsights.push(
+      ...buildProductMarginIntelligence(
+        computed.barA.value,
+        computed.barB.value,
+        Math.round(yrs * 12),
+        resolvedSourceDraft.optionAName,
+        resolvedSourceDraft.optionBName,
+        currency,
+        locale,
+      ),
+    );
+    opportunityPrincipal = Math.abs(computed.barA.value - computed.barB.value);
+    opportunityYears = yrs;
+    opportunityLabel = 'If your savings were invested';
+  } else if (computed.kind === 'truecost') {
+    const totalItem = computed.breakdown.reduce(
+      (sum, b) => sum + (b.isDeduction ? -b.amount : b.amount),
+      0,
+    );
+    opportunityPrincipal = Math.max(0, totalItem);
+    opportunityYears =
+      resolvedSourceDraft.templateId === 'subscription'
+        ? Math.max(
+            0.5,
+            (sensitivityOverride ??
+              resolvedSourceDraft.optionA.durationMonths ??
+              12) / 12,
+          )
+        : sensitivityOverride ?? resolvedSourceDraft.optionA.ownershipYears ?? 3;
+  }
+
   const buildDraftWithSensitivity = (): DraftCalculation => {
     if (sensitivityOverride === null) {
       return resolvedSourceDraft;
@@ -616,6 +678,16 @@ export default function ResultScreen() {
         <InsightCard
           title={computed.insightTitle}
           message={computed.insightMessage}
+        />
+
+        <DecisionIntelligencePanel
+          topDriver={computed.kind === 'truecost' ? topDriver : null}
+          secondaryInsights={intelligenceInsights}
+          opportunityPrincipal={opportunityPrincipal}
+          opportunityYears={opportunityYears}
+          opportunityLabel={opportunityLabel}
+          currency={currency}
+          locale={locale}
         />
 
         {computed.kind === 'compare' ? (

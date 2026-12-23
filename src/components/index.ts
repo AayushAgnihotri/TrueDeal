@@ -6,6 +6,7 @@ export * from './charts/CompareBarChart';
 export * from './charts/CostDonutChart';
 export * from './charts/CumulativeLineChart';
 export * from './DecisionBalance';
+export * from './DecisionIntelligencePanel';
 export * from './EmptyState';
 export * from './ExpandableCostLayer';
 export * from './Hero3DStage';
