@@ -13,6 +13,7 @@ export interface SettingsState extends PersistedSettings {
   setLocale: (locale: string) => void;
   setTheme: (theme: ThemeMode) => void;
   setDefaultYears: (years: number) => void;
+  setDefaultTimeValue: (rate: number) => void;
   setOnboardingDone: (done: boolean) => void;
 }
 
@@ -52,6 +53,7 @@ function persistCurrent(state: SettingsState) {
     locale: state.locale,
     theme: state.theme,
     defaultYears: state.defaultYears,
+    defaultTimeValue: state.defaultTimeValue,
     onboardingDone: state.onboardingDone,
   });
 }
@@ -61,6 +63,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   locale: initialLocale,
   theme: 'system',
   defaultYears: 3,
+  defaultTimeValue: initialCurrency === 'INR' ? 150 : 15,
   onboardingDone: false,
   hydrated: false,
   hydrate: async () => {
@@ -85,6 +88,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setDefaultYears: (defaultYears) => {
     set({ defaultYears });
+    persistCurrent(get());
+  },
+  setDefaultTimeValue: (defaultTimeValue) => {
+    set({ defaultTimeValue });
     persistCurrent(get());
   },
   setOnboardingDone: (onboardingDone) => {

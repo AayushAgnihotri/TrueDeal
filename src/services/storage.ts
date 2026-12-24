@@ -12,6 +12,7 @@ export interface PersistedSettings {
   locale: string;
   theme: ThemeMode;
   defaultYears: number;
+  defaultTimeValue: number;
   onboardingDone: boolean;
 }
 
@@ -21,6 +22,8 @@ export interface HistoryItem {
   title: string;
   createdAt: string;
   updatedAt: string;
+  pinned?: boolean;
+  note?: string;
   optionAName: string;
   optionBName: string;
   inputs: {
@@ -90,9 +93,11 @@ const templateIdSchema = z.enum([
   'device',
   'appliance',
   'subscription',
+  'car',
   'compare-product',
   'compare-subscription',
   'job',
+  'rent-vs-buy',
 ]);
 
 const numericMapSchema = z.record(z.string(), z.number().finite());
@@ -103,6 +108,8 @@ const historyItemSchema = z.object({
   title: z.string().min(1),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
+  pinned: z.boolean().optional(),
+  note: z.string().optional(),
   optionAName: z.string(),
   optionBName: z.string(),
   inputs: z.object({

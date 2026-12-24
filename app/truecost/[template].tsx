@@ -12,6 +12,7 @@ import {
 } from '@/src/components';
 import {
   calculateApplianceTco,
+  calculateCarTco,
   calculateDeviceTco,
   calculateSubscriptionTco,
   formatMoney,
@@ -23,7 +24,12 @@ import { getTemplateDefaults, TEMPLATES } from '@/src/templates';
 import { layout, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
-const TRUECOST_IDS = new Set<TemplateId>(['device', 'appliance', 'subscription']);
+const TRUECOST_IDS = new Set<TemplateId>([
+  'device',
+  'appliance',
+  'subscription',
+  'car',
+]);
 
 function computeTrueCostPreview(
   templateId: TemplateId,
@@ -76,6 +82,25 @@ function computeTrueCostPreview(
         primaryLabel: 'True Cost / month',
         primaryValue: formatMoney(res.value.perMonth, currency, locale),
         secondaryText: `Total ${formatMoney(res.value.totalCost, currency, locale)} · Energy ${formatMoney(res.value.energyCost, currency, locale)}`,
+        warnings: res.warnings,
+      };
+    }
+
+    if (templateId === 'car') {
+      const res = calculateCarTco({
+        purchasePrice: values.purchasePrice ?? 0,
+        annualFuelCost: values.annualFuelCost ?? 0,
+        annualInsurance: values.annualInsurance ?? 0,
+        annualMaintenance: values.annualMaintenance ?? 0,
+        annualTaxRegistration: values.annualTaxRegistration ?? 0,
+        ownershipYears: values.ownershipYears ?? 5,
+        resaleValue: values.resaleValue ?? 0,
+        annualDistance: values.annualDistance ? values.annualDistance : undefined,
+      });
+      return {
+        primaryLabel: 'True Cost / month',
+        primaryValue: formatMoney(res.value.perMonth, currency, locale),
+        secondaryText: `Total ${formatMoney(res.value.totalCost, currency, locale)} · ${formatMoney(res.value.perDay, currency, locale)}/day`,
         warnings: res.warnings,
       };
     }

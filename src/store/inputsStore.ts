@@ -4,9 +4,11 @@ export type TemplateId =
   | 'device'
   | 'appliance'
   | 'subscription'
+  | 'car'
   | 'compare-product'
   | 'compare-subscription'
-  | 'job';
+  | 'job'
+  | 'rent-vs-buy';
 
 export type NumericMap = Record<string, number>;
 

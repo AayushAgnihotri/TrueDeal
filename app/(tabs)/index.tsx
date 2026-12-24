@@ -5,7 +5,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   Briefcase,
+  Car,
   Clock,
+  Home,
   Laptop,
   Repeat,
   Scale,
@@ -78,6 +80,22 @@ const TEMPLATE_INDEX = [
     route: '/betterdeal/job' as const,
     icon: Briefcase,
   },
+  {
+    num: '07',
+    module: 'TrueCost',
+    label: en.templates.car.title,
+    hint: 'Fuel, insurance & resale',
+    route: '/truecost/car' as const,
+    icon: Car,
+  },
+  {
+    num: '08',
+    module: 'BetterDeal',
+    label: en.templates.rentVsBuy.title,
+    hint: 'Rent hikes vs equity',
+    route: '/betterdeal/rent-vs-buy' as const,
+    icon: Home,
+  },
 ];
 
 export default function HomeScreen() {
@@ -97,7 +115,9 @@ export default function HomeScreen() {
     }
   }, [hydrated, onboardingDone, router]);
 
-  const recentItems = items.slice(0, 3);
+  const recentItems = [...items]
+    .sort((a, b) => (Boolean(a.pinned) === Boolean(b.pinned) ? 0 : a.pinned ? -1 : 1))
+    .slice(0, 3);
 
   const openSaved = (item: HistoryItem) => {
     setActiveDraft({
@@ -166,7 +186,7 @@ export default function HomeScreen() {
       <View style={[styles.section, { borderTopColor: colors.border }]}>
         <SectionHeader
           title="Decision Instruments"
-          subtitle="Six deterministic calculators. Zero accounts, zero servers."
+          subtitle="Eight deterministic calculators. Zero accounts, zero servers."
         />
         <View style={[styles.indexGrid, isWide && styles.indexGridWide]}>
           {TEMPLATE_INDEX.map((item) => {
@@ -239,10 +259,10 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Recent Saved Calculations */}
+      {/* Pinned & Recent Saved Calculations */}
       <View style={[styles.section, { borderTopColor: colors.border }]}>
         <SectionHeader
-          title={en.home.recentTitle}
+          title="Pinned & Recent"
           action={
             items.length > 3 ? (
               <Button

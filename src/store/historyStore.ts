@@ -17,6 +17,7 @@ interface HistoryState {
     resultSnapshot: HistoryItem['resultSnapshot'],
   ) => HistoryItem;
   renameItem: (id: string, newTitle: string) => void;
+  togglePin: (id: string) => void;
   duplicateItem: (id: string) => HistoryItem | null;
   deleteItem: (id: string) => void;
   clearAll: () => void;
@@ -63,6 +64,13 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     const now = new Date().toISOString();
     const next = get().items.map((item) =>
       item.id === id ? { ...item, title: trimmed, updatedAt: now } : item,
+    );
+    set({ items: next });
+    void saveHistory(next);
+  },
+  togglePin: (id) => {
+    const next = get().items.map((item) =>
+      item.id === id ? { ...item, pinned: !item.pinned } : item,
     );
     set({ items: next });
     void saveHistory(next);

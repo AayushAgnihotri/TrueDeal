@@ -57,10 +57,12 @@ export default function SettingsScreen() {
   const {
     currency,
     defaultYears,
+    defaultTimeValue,
     theme,
     setCurrency,
     setLocale,
     setDefaultYears,
+    setDefaultTimeValue,
     setTheme,
   } = useSettingsStore();
   const { items, importItems } = useHistoryStore();
@@ -205,6 +207,16 @@ export default function SettingsScreen() {
             max={15}
             step={1}
             suffix="yrs"
+          />
+          <SliderField
+            label="Personal value of 1 free hour"
+            value={defaultTimeValue}
+            onChangeValue={setDefaultTimeValue}
+            min={0}
+            max={currency === 'INR' ? 2000 : 200}
+            step={currency === 'INR' ? 25 : 5}
+            prefix={currency}
+            helpText="Pre-fills your time valuation in Job Offer comparisons."
           />
         </Card>
 

@@ -46,6 +46,11 @@ export const en = {
       description: 'Recurring plan with annual price hikes & unused months.',
       example: 'Reveals cost per use & wasted spend',
     },
+    car: {
+      title: 'Car Ownership',
+      description: 'Vehicle price, fuel, insurance, maintenance & resale.',
+      example: 'Reveals true monthly & per-km/mile cost',
+    },
     compareProduct: {
       title: 'Product A vs B',
       description: 'Upfront vs running cost comparison with break-even point.',
@@ -60,6 +65,11 @@ export const en = {
       title: 'Job Offer A vs B',
       description: 'Take-home pay, commute cost & hours, value-of-time threshold.',
       example: 'Shows hourly pay & time-value flip point',
+    },
+    rentVsBuy: {
+      title: 'Rent vs Buy Home',
+      description: 'Rent hikes vs mortgage, taxes, appreciation & equity.',
+      example: 'Shows net cost & break-even month',
     },
   },
   form: {

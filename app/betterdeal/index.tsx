@@ -7,14 +7,14 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Briefcase, Scale, ShoppingBag } from 'lucide-react-native';
+import { ArrowRight, Briefcase, Home, Scale, ShoppingBag } from 'lucide-react-native';
 import { Button, Card, Pill, Screen, SectionHeader } from '@/src/components';
 import { en } from '@/src/i18n/en';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
 interface BetterDealModel {
-  id: 'product' | 'subscription' | 'job';
+  id: 'product' | 'subscription' | 'job' | 'rent-vs-buy';
   num: string;
   title: string;
   description: string;
@@ -58,6 +58,17 @@ const BETTERDEAL_MODELS: BetterDealModel[] = [
     sideB: 'Lower pay · Reclaimed hours',
     flipMetric: 'Value-of-time threshold (/hr)',
     tiltDeg: '-5deg',
+  },
+  {
+    id: 'rent-vs-buy',
+    num: '04',
+    title: en.templates.rentVsBuy.title,
+    description: en.templates.rentVsBuy.description,
+    icon: Home,
+    sideA: 'Monthly rent + annual hikes',
+    sideB: 'Mortgage + upkeep − home equity',
+    flipMetric: 'Net cost break-even month',
+    tiltDeg: '4deg',
   },
 ];
 

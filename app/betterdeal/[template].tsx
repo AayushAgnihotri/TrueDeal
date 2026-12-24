@@ -22,6 +22,7 @@ import {
 import {
   compareDeviceProducts,
   compareJobs,
+  compareRentVsBuy,
   compareSubscriptionPlans,
   formatMoney,
 } from '@/src/engine';
@@ -36,6 +37,7 @@ const ROUTE_TO_TEMPLATE: Record<string, TemplateId> = {
   product: 'compare-product',
   subscription: 'compare-subscription',
   job: 'job',
+  'rent-vs-buy': 'rent-vs-buy',
 };
 
 function computeBetterDealPreview(
@@ -55,6 +57,34 @@ function computeBetterDealPreview(
   warnings: string[];
 } {
   try {
+    if (templateId === 'rent-vs-buy') {
+      const res = compareRentVsBuy({
+        monthlyRent: a.monthlyRent ?? 0,
+        annualRentIncreasePct: a.annualRentIncreasePct ?? 3,
+        homePrice: a.homePrice ?? 0,
+        downPaymentPct: a.downPaymentPct ?? 20,
+        mortgageRatePct: a.mortgageRatePct ?? 6.5,
+        loanYears: a.loanYears ?? 30,
+        annualPropertyTax: a.annualPropertyTax ?? 0,
+        annualMaintenance: a.annualMaintenance ?? 0,
+        homeAppreciationPct: a.homeAppreciationPct ?? 3.5,
+        ownershipYears: a.ownershipYears ?? 7,
+      });
+      const winnerLabel =
+        res.value.winner === 'a'
+          ? 'Rent wins'
+          : res.value.winner === 'b'
+            ? 'Buy wins'
+            : 'Tie';
+      return {
+        primaryLabel: 'Net difference',
+        primaryValue: formatMoney(res.value.differenceTotal, currency, locale),
+        secondaryText: res.value.headlineMessage,
+        winnerLabel,
+        warnings: res.warnings,
+      };
+    }
+
     if (templateId === 'compare-subscription') {
       const res = compareSubscriptionPlans({
         monthlyPrice: a.monthlyPrice ?? 0,
@@ -180,7 +210,7 @@ export default function BetterDealTemplateScreen() {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const router = useRouter();
-  const { currency, locale } = useSettingsStore();
+  const { currency, locale, defaultTimeValue } = useSettingsStore();
   const {
     forms,
     compareForms,
@@ -200,7 +230,8 @@ export default function BetterDealTemplateScreen() {
   const templateId = rawKey ? ROUTE_TO_TEMPLATE[rawKey] : undefined;
   const templateDef = templateId ? TEMPLATES[templateId] : undefined;
 
-  const isSinglePlanCompare = templateId === 'compare-subscription';
+  const isSinglePlanCompare =
+    templateId === 'compare-subscription' || templateId === 'rent-vs-buy';
 
   useEffect(() => {
     if (!templateDef) return;
@@ -210,9 +241,11 @@ export default function BetterDealTemplateScreen() {
       const defA = getTemplateDefaults(templateDef, currency, 'a');
       const defB = getTemplateDefaults(templateDef, currency, 'b');
       const defaultRate =
-        currency === 'INR'
-          ? (templateDef.defaultTimeValueInr ?? 0)
-          : (templateDef.defaultTimeValue ?? 0);
+        templateDef.id === 'job'
+          ? defaultTimeValue
+          : currency === 'INR'
+            ? (templateDef.defaultTimeValueInr ?? 0)
+            : (templateDef.defaultTimeValue ?? 0);
       initCompareForm(
         templateDef.id,
         defA,
@@ -222,7 +255,14 @@ export default function BetterDealTemplateScreen() {
         defaultRate,
       );
     }
-  }, [templateDef, isSinglePlanCompare, currency, initForm, initCompareForm]);
+  }, [
+    templateDef,
+    isSinglePlanCompare,
+    currency,
+    defaultTimeValue,
+    initForm,
+    initCompareForm,
+  ]);
 
   const compareState = useMemo(() => {
     if (!templateDef) {
@@ -236,8 +276,8 @@ export default function BetterDealTemplateScreen() {
     }
     if (isSinglePlanCompare) {
       return {
-        optionAName: 'Monthly',
-        optionBName: 'Annual',
+        optionAName: templateDef.defaultOptionAName ?? 'Monthly',
+        optionBName: templateDef.defaultOptionBName ?? 'Annual',
         a: forms[templateDef.id] ?? getTemplateDefaults(templateDef, currency),
         b: {} as NumericMap,
         valueOfTimePerHour: 0,

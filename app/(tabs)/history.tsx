@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Copy, Edit2, History, Trash2 } from 'lucide-react-native';
+import { Copy, Edit2, History, Pin, Trash2 } from 'lucide-react-native';
 import {
   Button,
   Card,
@@ -9,24 +9,55 @@ import {
   Pill,
   Screen,
   SectionHeader,
+  SegmentedControl,
 } from '@/src/components';
 import { en } from '@/src/i18n/en';
 import { HistoryItem } from '@/src/services/storage';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { useInputsStore } from '@/src/store/inputsStore';
+import { TEMPLATES } from '@/src/templates';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
+
+type HistoryFilter = 'all' | 'pinned' | 'truecost' | 'betterdeal';
 
 export default function HistoryScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { items, renameItem, duplicateItem, deleteItem, clearAll } =
+  const { items, renameItem, togglePin, duplicateItem, deleteItem, clearAll } =
     useHistoryStore();
   const { setActiveDraft } = useInputsStore();
 
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<HistoryFilter>('all');
   const [renamingItem, setRenamingItem] = useState<HistoryItem | null>(null);
   const [renameText, setRenameText] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+
+  const visibleItems = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const filtered = items.filter((item) => {
+      if (filter === 'pinned' && !item.pinned) return false;
+      const mod = TEMPLATES[item.templateId]?.module;
+      if (filter === 'truecost' && mod !== 'truecost') return false;
+      if (filter === 'betterdeal' && mod !== 'betterdeal') return false;
+      if (
+        q &&
+        !item.title.toLowerCase().includes(q) &&
+        !item.templateId.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) {
+        return a.pinned ? -1 : 1;
+      }
+      return 0;
+    });
+  }, [items, filter, query]);
 
   const openSavedItem = (item: HistoryItem) => {
     setActiveDraft({
@@ -46,7 +77,7 @@ export default function HistoryScreen() {
       <View style={{ height: 8 }} />
       <SectionHeader
         title={en.history.title}
-        subtitle="Stored locally on this device. Tap any decision to reopen or adjust."
+        subtitle="Stored locally on this device. Pin key decisions to keep them on Home."
         action={
           items.length > 0 ? (
             <Button
@@ -58,6 +89,38 @@ export default function HistoryScreen() {
         }
       />
 
+      {items.length > 0 ? (
+        <View style={styles.controlsStack}>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search saved decisions..."
+            placeholderTextColor={colors.textMuted}
+            accessibilityLabel="Search saved decisions"
+            style={[
+              styles.searchInput,
+              {
+                color: colors.text,
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+                fontFamily: typography.fonts.regular,
+              },
+            ]}
+          />
+          <SegmentedControl
+            options={[
+              { label: 'All', value: 'all' },
+              { label: 'Pinned', value: 'pinned' },
+              { label: 'TrueCost', value: 'truecost' },
+              { label: 'BetterDeal', value: 'betterdeal' },
+            ]}
+            value={filter}
+            onChange={setFilter}
+            accessibilityLabel="Filter saved decisions"
+          />
+        </View>
+      ) : null}
+
       {items.length === 0 ? (
         <EmptyState
           icon={<History size={22} color={colors.textMuted} />}
@@ -66,9 +129,15 @@ export default function HistoryScreen() {
           actionLabel={en.home.exploreTemplates}
           onAction={() => router.push('/')}
         />
+      ) : visibleItems.length === 0 ? (
+        <EmptyState
+          icon={<History size={22} color={colors.textMuted} />}
+          title="No matching decisions"
+          body="Try clearing your search or switching the filter."
+        />
       ) : (
         <View style={styles.list}>
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <Card
               key={item.id}
               onPress={() => openSavedItem(item)}
@@ -78,6 +147,7 @@ export default function HistoryScreen() {
               <View style={styles.itemTop}>
                 <View style={styles.itemMeta}>
                   <Pill label={item.templateId} tone="primary" />
+                  {item.pinned ? <Pill label="Pinned" tone="accent" /> : null}
                   <Text
                     style={[
                       styles.date,
@@ -91,6 +161,22 @@ export default function HistoryScreen() {
                   </Text>
                 </View>
                 <View style={styles.itemActions}>
+                  <Pressable
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      togglePin(item.id);
+                    }}
+                    accessibilityLabel={
+                      item.pinned ? `Unpin ${item.title}` : `Pin ${item.title}`
+                    }
+                    hitSlop={8}
+                    style={styles.iconBtn}
+                  >
+                    <Pin
+                      size={16}
+                      color={item.pinned ? colors.accent : colors.textMuted}
+                    />
+                  </Pressable>
                   <Pressable
                     onPress={(e) => {
                       e.stopPropagation();
@@ -247,6 +333,17 @@ export default function HistoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  controlsStack: {
+    gap: spacing[3],
+    marginBottom: spacing[4],
+  },
+  searchInput: {
+    minHeight: layout.minTouchTarget,
+    borderRadius: radius.input,
+    borderWidth: 1,
+    paddingHorizontal: spacing[3],
+    fontSize: typography.sizes.sm,
+  },
   list: {
     gap: spacing[3],
   },
@@ -262,6 +359,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[2],
+    flexWrap: 'wrap',
   },
   date: {
     fontSize: typography.sizes.xs,

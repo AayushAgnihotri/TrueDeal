@@ -26,10 +26,12 @@ import {
   buildJobTimeIntelligence,
   buildProductMarginIntelligence,
   calculateApplianceTco,
+  calculateCarTco,
   calculateDeviceTco,
   calculateSubscriptionTco,
   compareDeviceProducts,
   compareJobs,
+  compareRentVsBuy,
   compareSubscriptionPlans,
   formatMoney,
 } from '@/src/engine';
@@ -58,6 +60,8 @@ function useComputedResult(
       if (
         draft.templateId === 'device' ||
         draft.templateId === 'appliance' ||
+        draft.templateId === 'car' ||
+        draft.templateId === 'rent-vs-buy' ||
         draft.templateId === 'compare-product'
       ) {
         a.ownershipYears = sensitivityOverride;
@@ -178,6 +182,132 @@ function useComputedResult(
           value: a.ownershipYears ?? 5,
           min: 1,
           max: 20,
+          step: 1,
+          suffix: 'yrs',
+        },
+      };
+    }
+
+    if (draft.templateId === 'car') {
+      const res = calculateCarTco({
+        purchasePrice: a.purchasePrice ?? 0,
+        annualFuelCost: a.annualFuelCost ?? 0,
+        annualInsurance: a.annualInsurance ?? 0,
+        annualMaintenance: a.annualMaintenance ?? 0,
+        annualTaxRegistration: a.annualTaxRegistration ?? 0,
+        ownershipYears: a.ownershipYears ?? 5,
+        resaleValue: a.resaleValue ?? 0,
+        annualDistance: a.annualDistance ? a.annualDistance : undefined,
+      });
+      return {
+        kind: 'truecost' as const,
+        heroLabel: 'True Cost / month',
+        heroValue: formatMoney(res.value.perMonth, currency, locale),
+        stats: [
+          {
+            label: 'Total Cost',
+            value: formatMoney(res.value.totalCost, currency, locale),
+          },
+          {
+            label: 'Per Day',
+            value: formatMoney(res.value.perDay, currency, locale),
+          },
+          ...(res.value.perDistanceUnit !== null
+            ? [
+                {
+                  label: 'Per km / mi',
+                  value: formatMoney(
+                    res.value.perDistanceUnit,
+                    currency,
+                    locale,
+                  ),
+                },
+              ]
+            : []),
+        ],
+        donutSlices: res.breakdown
+          .filter((item) => !item.isDeduction && item.amount > 0)
+          .map((item) => ({
+            label: item.label,
+            value: item.amount,
+            formattedValue: formatMoney(item.amount, currency, locale),
+          })),
+        centerLabel: 'Total',
+        centerValue: formatMoney(res.value.totalCost, currency, locale),
+        insightTitle: 'Vehicle Depreciation & Upkeep',
+        insightMessage: `Over ${a.ownershipYears ?? 5} years, net vehicle ownership costs ${formatMoney(res.value.perMonth, currency, locale)}/month after ${formatMoney(res.value.resaleValue, currency, locale)} resale.`,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Ownership duration',
+          value: a.ownershipYears ?? 5,
+          min: 1,
+          max: 15,
+          step: 0.5,
+          suffix: 'yrs',
+        },
+      };
+    }
+
+    if (draft.templateId === 'rent-vs-buy') {
+      const res = compareRentVsBuy({
+        monthlyRent: a.monthlyRent ?? 0,
+        annualRentIncreasePct: a.annualRentIncreasePct ?? 3,
+        homePrice: a.homePrice ?? 0,
+        downPaymentPct: a.downPaymentPct ?? 20,
+        mortgageRatePct: a.mortgageRatePct ?? 6.5,
+        loanYears: a.loanYears ?? 30,
+        annualPropertyTax: a.annualPropertyTax ?? 0,
+        annualMaintenance: a.annualMaintenance ?? 0,
+        homeAppreciationPct: a.homeAppreciationPct ?? 3.5,
+        ownershipYears: a.ownershipYears ?? 7,
+      });
+      const winnerLabel =
+        res.value.winner === 'a'
+          ? 'Rent Wins'
+          : res.value.winner === 'b'
+            ? 'Buy Wins'
+            : 'Tie';
+      return {
+        kind: 'compare' as const,
+        heroLabel: 'Net Cost Difference',
+        heroValue: formatMoney(res.value.differenceTotal, currency, locale),
+        winnerLabel,
+        stats: [
+          {
+            label: 'Rent Total',
+            value: formatMoney(res.value.rentTotalCost, currency, locale),
+          },
+          {
+            label: 'Buy Net Cost',
+            value: formatMoney(res.value.buyNetCost, currency, locale),
+          },
+          {
+            label: 'Mortgage / mo',
+            value: formatMoney(res.value.monthlyMortgage, currency, locale),
+          },
+        ],
+        barA: {
+          label: 'Rent',
+          value: res.value.rentTotalCost,
+          formatted: formatMoney(res.value.rentTotalCost, currency, locale),
+        },
+        barB: {
+          label: 'Buy (Net)',
+          value: res.value.buyNetCost,
+          formatted: formatMoney(res.value.buyNetCost, currency, locale),
+        },
+        winner: res.value.winner,
+        seriesA: res.value.rentSeries,
+        seriesB: res.value.buySeries,
+        crossoverMonth: res.value.breakEvenMonth,
+        insightTitle: 'Rent vs Buy Verdict',
+        insightMessage: res.value.headlineMessage,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Stay duration',
+          value: a.ownershipYears ?? 7,
+          min: 1,
+          max: 30,
           step: 1,
           suffix: 'yrs',
         },
@@ -571,7 +701,7 @@ export default function ResultScreen() {
   const intelligenceInsights: string[] = [];
   let opportunityPrincipal = 0;
   let opportunityYears = 3;
-  let opportunityLabel = 'If total cost were invested instead';
+  let opportunityLabel = 'Total cost';
 
   if (resolvedSourceDraft.templateId === 'job' && computed.kind === 'compare') {
     const aHrs =
@@ -587,7 +717,7 @@ export default function ResultScreen() {
       computed.barA.value - computed.barB.value,
     ) * 12;
     opportunityYears = 3;
-    opportunityLabel = 'If the annual pay difference were invested';
+    opportunityLabel = 'Annual pay difference';
   } else if (
     resolvedSourceDraft.templateId === 'compare-product' &&
     computed.kind === 'compare'
@@ -607,7 +737,7 @@ export default function ResultScreen() {
     );
     opportunityPrincipal = Math.abs(computed.barA.value - computed.barB.value);
     opportunityYears = yrs;
-    opportunityLabel = 'If your savings were invested';
+    opportunityLabel = 'Net savings';
   } else if (computed.kind === 'truecost') {
     const totalItem = computed.breakdown.reduce(
       (sum, b) => sum + (b.isDeduction ? -b.amount : b.amount),
@@ -638,6 +768,8 @@ export default function ResultScreen() {
     if (
       resolvedSourceDraft.templateId === 'device' ||
       resolvedSourceDraft.templateId === 'appliance' ||
+      resolvedSourceDraft.templateId === 'car' ||
+      resolvedSourceDraft.templateId === 'rent-vs-buy' ||
       resolvedSourceDraft.templateId === 'compare-product'
     ) {
       nextA.ownershipYears = sensitivityOverride;

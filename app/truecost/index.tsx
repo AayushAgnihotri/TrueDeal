@@ -7,14 +7,14 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Laptop, Layers, Repeat, Zap } from 'lucide-react-native';
+import { ArrowRight, Car, Laptop, Layers, Repeat, Zap } from 'lucide-react-native';
 import { Button, Card, Pill, Screen, SectionHeader } from '@/src/components';
 import { en } from '@/src/i18n/en';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
 interface TrueCostModel {
-  id: 'device' | 'appliance' | 'subscription';
+  id: 'device' | 'appliance' | 'subscription' | 'car';
   num: string;
   title: string;
   description: string;
@@ -105,6 +105,33 @@ const TRUECOST_MODELS: TrueCostModel[] = [
         label: 'Unused Months Waste',
         detail: 'Spend paid without active use',
         weightPct: 38,
+        tone: 'metallic',
+      },
+    ],
+  },
+  {
+    id: 'car',
+    num: '04',
+    title: en.templates.car.title,
+    description: en.templates.car.description,
+    icon: Car,
+    layers: [
+      {
+        label: 'Vehicle Price − Resale',
+        detail: 'Net depreciation over ownership',
+        weightPct: 100,
+        tone: 'primary',
+      },
+      {
+        label: 'Fuel & Insurance',
+        detail: 'Annual running and coverage costs',
+        weightPct: 68,
+        tone: 'accent',
+      },
+      {
+        label: 'Maintenance & Taxes',
+        detail: 'Servicing, tires, registration',
+        weightPct: 40,
         tone: 'metallic',
       },
     ],
