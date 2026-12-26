@@ -40,6 +40,13 @@ import {
   QualitativeLevel,
   StudioAlternative,
 } from '@/src/engine/decisionStudio';
+import {
+  computeDecisionLifecycleStage,
+  isRecordStaleRelativeToContext,
+} from '@/src/engine/integration';
+import { useLifeMapStore } from '@/src/store/lifeMapStore';
+import { usePersonalContextStore } from '@/src/store/personalContextStore';
+import { useRadarStore } from '@/src/store/radarStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import {
   createBlankAlternative,
@@ -138,7 +145,10 @@ export default function DecisionWorkspaceScreen() {
     toggleArchiveWorkspace,
     updateStudioFollowUp,
   } = useStudioStore();
-  const { createOrOpenFromStudio } = useTwinStore();
+  const { simulations, createOrOpenFromStudio } = useTwinStore();
+  const { lifeMaps } = useLifeMapStore();
+  const { monitoredDecisions, addMonitoredDecision } = useRadarStore();
+  const { context } = usePersonalContextStore();
 
   const workspace = workspaces.find((w) => w.id === id);
   const [activeTab, setActiveTab] = useState<StudioTab>('setup');
@@ -172,6 +182,33 @@ export default function DecisionWorkspaceScreen() {
     if (!workspace || !evaluation) return '';
     return generateDecisionBrief(workspace, evaluation, currency, locale);
   }, [workspace, evaluation, currency, locale]);
+
+  const linkedTwin = workspace
+    ? simulations.find((s) => s.studioWorkspaceId === workspace.id)
+    : undefined;
+  const linkedLifeMapEntries = workspace
+    ? lifeMaps.flatMap((lm) =>
+        lm.entries
+          .filter((e) => e.sourceKind === 'studio' && e.sourceId === workspace.id)
+          .map((entry) => ({ lifeMapId: lm.id, entry })),
+      )
+    : [];
+  const linkedMonitor = workspace
+    ? monitoredDecisions.find(
+        (m) => m.sourceKind === 'studio' && m.sourceId === workspace.id,
+      )
+    : undefined;
+  const lifecycleStage = workspace
+    ? computeDecisionLifecycleStage({
+        studio: workspace,
+        hasLinkedTwin: Boolean(linkedTwin),
+        lifeMapEntries: linkedLifeMapEntries.map((x) => x.entry),
+        monitored: linkedMonitor,
+      })
+    : 'considering';
+  const contextStale = workspace
+    ? isRecordStaleRelativeToContext(workspace.personalContextSyncedAt, context)
+    : false;
 
   if (!workspace || !evaluation) {
     return (
@@ -272,6 +309,8 @@ export default function DecisionWorkspaceScreen() {
         <View style={styles.topBadges}>
           <Pill label={fieldConfig.label.toUpperCase()} tone="neutral" />
           <Pill label={`${workspace.horizonMonths} MO HORIZON`} tone="accent" />
+          <Pill label={`STAGE: ${lifecycleStage.toUpperCase()}`} tone="success" />
+          {contextStale ? <Pill label="CONTEXT UPDATED" tone="accent" /> : null}
           {workspace.archived ? <Pill label="ARCHIVED" tone="neutral" /> : null}
         </View>
         <SectionHeader
@@ -1001,10 +1040,40 @@ export default function DecisionWorkspaceScreen() {
               <Button
                 label="Launch Decision Twin"
                 onPress={() => {
-                  const sim = createOrOpenFromStudio(workspace);
+                  const sim = createOrOpenFromStudio(workspace, context);
                   router.push(`/twin/${sim.id}` as never);
                 }}
               />
+              {!linkedMonitor ? (
+                <Button
+                  label="Monitor in Radar"
+                  variant="secondary"
+                  onPress={() => {
+                    const alt0 = workspace.alternatives[0];
+                    addMonitoredDecision({
+                      sourceKind: 'studio',
+                      sourceId: workspace.id,
+                      title: workspace.title,
+                      currency,
+                      originalSnapshot: {
+                        initialCost: alt0?.initialCost,
+                        recurringMonthlyCost: alt0?.recurringMonthlyCost,
+                        expectedMonthlyBenefit: alt0?.expectedMonthlyBenefit,
+                        preferredId: alt0?.id,
+                        preferredName: alt0?.name,
+                      },
+                      actuals: {},
+                    });
+                    router.push('/radar' as never);
+                  }}
+                />
+              ) : (
+                <Button
+                  label="Open Radar Monitor"
+                  variant="secondary"
+                  onPress={() => router.push('/radar' as never)}
+                />
+              )}
               <Button
                 label="Share / Copy Brief"
                 onPress={handleShareBrief}

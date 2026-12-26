@@ -83,6 +83,18 @@ export const decisionWorkspaceSchema = z.object({
   }),
   archived: z.boolean().optional(),
   followUp: studioFollowUpSchema.optional(),
+  personalContextSyncedAt: z.string().optional(),
+  revisions: z
+    .array(
+      z.object({
+        revision: z.number().int().min(1),
+        savedAt: z.string().min(1),
+        reason: z.string().min(1),
+        previousMetric: z.number().finite().nullable(),
+        newMetric: z.number().finite().nullable(),
+      }),
+    )
+    .optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
 });

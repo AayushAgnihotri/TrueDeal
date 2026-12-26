@@ -68,6 +68,24 @@ export function evaluateEntryAtMonth(
     };
   }
 
+  if (entry.sourceKind === 'recurring') {
+    const rec = sources.recurringExpenses?.find((r) => r.id === entry.sourceId);
+    if (!rec || rec.paused) return { flow: null };
+    const monthly =
+      (rec.frequency === 'monthly' ? rec.amount : rec.amount / 12) * rate;
+    return {
+      flow: {
+        entryId: entry.id,
+        entryTitle: entry.title,
+        inflow: 0,
+        recurringOutflow: monthly,
+        oneTimeOutflow: 0,
+        assetPurchaseOutflow: 0,
+        debtOutflow: 0,
+      },
+    };
+  }
+
   // Twin simulation source
   const twin = sources.twins.find((t) => t.id === entry.sourceId);
   if (!twin) return { flow: null };

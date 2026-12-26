@@ -44,6 +44,11 @@ import {
   TwinHorizonYears,
   TwinSimulation,
 } from '@/src/engine/decisionTwin';
+import {
+  contextToTwinBaseline,
+  isRecordStaleRelativeToContext,
+} from '@/src/engine/integration';
+import { usePersonalContextStore } from '@/src/store/personalContextStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { useTwinStore } from '@/src/store/twinStore';
 import { radius, spacing, typography } from '@/src/theme/tokens';
@@ -110,6 +115,7 @@ export default function DecisionTwinSimulatorScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { currency, locale } = useSettingsStore();
+  const { context } = usePersonalContextStore();
   const {
     simulations,
     upsertSimulation,
@@ -425,11 +431,27 @@ export default function DecisionTwinSimulatorScreen() {
               >
                 Personal Financial Baseline
               </Text>
-              <Button
-                label="Load Illustrative Demo"
-                variant="secondary"
-                onPress={() => updateBaseline(sim.id, { ...ILLUSTRATIVE_BASELINE })}
-              />
+              <View style={styles.actionRow}>
+                <Button
+                  label={
+                    isRecordStaleRelativeToContext(sim.baselineSyncedAt, context)
+                      ? 'Sync Updated Context'
+                      : 'Sync Personal Context'
+                  }
+                  variant="secondary"
+                  onPress={() =>
+                    patchSim({
+                      baseline: contextToTwinBaseline(context, sim.baseline),
+                      baselineSyncedAt: context.updatedAt,
+                    })
+                  }
+                />
+                <Button
+                  label="Load Illustrative Demo"
+                  variant="secondary"
+                  onPress={() => updateBaseline(sim.id, { ...ILLUSTRATIVE_BASELINE })}
+                />
+              </View>
             </View>
             <Text
               style={[

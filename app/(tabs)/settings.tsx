@@ -29,6 +29,7 @@ import {
   parseImportedHistoryJson,
 } from '@/src/services/storage';
 import { useHistoryStore } from '@/src/store/historyStore';
+import { usePersonalContextStore } from '@/src/store/personalContextStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { layout, radius, spacing, ThemeMode, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
@@ -55,6 +56,8 @@ export default function SettingsScreen() {
     setTheme,
   } = useSettingsStore();
   const { items, importItems } = useHistoryStore();
+  const { context: personalContext, updateFields: updatePersonalContext } =
+    usePersonalContextStore();
 
   const [currencyModalOpen, setCurrencyModalOpen] = useState(false);
   const [currencyQuery, setCurrencyQuery] = useState('');
@@ -265,6 +268,106 @@ export default function SettingsScreen() {
           {backupStatus ? (
             <Pill label={backupStatus} tone="primary" />
           ) : null}
+        </Card>
+
+        <Card style={styles.card}>
+          <View style={styles.row}>
+            <Text
+              style={[
+                styles.cardTitle,
+                { color: colors.text, fontFamily: typography.fonts.semibold },
+              ]}
+            >
+              Shared Personal Context
+            </Text>
+            <Pill
+              label={`Updated ${personalContext.updatedAt.slice(0, 10)}`}
+              tone="neutral"
+            />
+          </View>
+          <Text
+            style={[
+              styles.body,
+              { color: colors.textMuted, fontFamily: typography.fonts.regular },
+            ]}
+          >
+            Optional baseline shared across Decision Twin & LifeMap. Updating
+            here never silently overwrites existing saved decisions.
+          </Text>
+          <TextInput
+            value={
+              personalContext.monthlyIncome !== undefined
+                ? String(personalContext.monthlyIncome)
+                : ''
+            }
+            onChangeText={(raw) => {
+              const t = raw.trim();
+              updatePersonalContext({
+                monthlyIncome: t === '' ? undefined : Math.max(0, Number(t) || 0),
+              });
+            }}
+            keyboardType="numeric"
+            placeholder={`Monthly income (${currency})`}
+            placeholderTextColor={colors.textMuted}
+            style={[
+              styles.input,
+              {
+                color: colors.text,
+                borderColor: colors.border,
+                backgroundColor: colors.surfaceAlt,
+              },
+            ]}
+          />
+          <TextInput
+            value={
+              personalContext.fixedMonthlyExpenses !== undefined
+                ? String(personalContext.fixedMonthlyExpenses)
+                : ''
+            }
+            onChangeText={(raw) => {
+              const t = raw.trim();
+              updatePersonalContext({
+                fixedMonthlyExpenses:
+                  t === '' ? undefined : Math.max(0, Number(t) || 0),
+              });
+            }}
+            keyboardType="numeric"
+            placeholder={`Fixed monthly expenses (${currency})`}
+            placeholderTextColor={colors.textMuted}
+            style={[
+              styles.input,
+              {
+                color: colors.text,
+                borderColor: colors.border,
+                backgroundColor: colors.surfaceAlt,
+              },
+            ]}
+          />
+          <TextInput
+            value={
+              personalContext.currentSavings !== undefined
+                ? String(personalContext.currentSavings)
+                : ''
+            }
+            onChangeText={(raw) => {
+              const t = raw.trim();
+              updatePersonalContext({
+                currentSavings:
+                  t === '' ? undefined : Math.max(0, Number(t) || 0),
+              });
+            }}
+            keyboardType="numeric"
+            placeholder={`Current savings (${currency})`}
+            placeholderTextColor={colors.textMuted}
+            style={[
+              styles.input,
+              {
+                color: colors.text,
+                borderColor: colors.border,
+                backgroundColor: colors.surfaceAlt,
+              },
+            ]}
+          />
         </Card>
 
         <Card variant="instrument" style={styles.card}>

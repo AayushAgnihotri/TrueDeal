@@ -75,6 +75,7 @@ export const twinSimulationSchema = z.object({
   schemaVersion: z.number().int().min(1),
   title: z.string().min(1).max(120),
   studioWorkspaceId: z.string().optional(),
+  baselineSyncedAt: z.string().optional(),
   horizonYears: z.union([
     z.literal(1),
     z.literal(3),

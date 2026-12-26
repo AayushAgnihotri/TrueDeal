@@ -11,7 +11,7 @@ export const lifeMapDecisionStatusSchema = z.enum([
 
 export const lifeMapDecisionEntrySchema = z.object({
   id: z.string().min(1),
-  sourceKind: z.enum(['studio', 'twin']),
+  sourceKind: z.enum(['studio', 'twin', 'recurring']),
   sourceId: z.string().min(1),
   title: z.string().min(1).max(120),
   status: lifeMapDecisionStatusSchema,
@@ -37,6 +37,7 @@ export const lifeMapWorkspaceSchema = z.object({
   id: z.string().min(1),
   schemaVersion: z.number().int().min(1),
   title: z.string().min(1).max(120),
+  baselineSyncedAt: z.string().optional(),
   horizonYears: z.union([
     z.literal(1),
     z.literal(3),

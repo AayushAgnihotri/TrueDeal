@@ -32,6 +32,7 @@ import {
   SegmentedControl,
 } from '@/src/components';
 import { formatMoney } from '@/src/engine';
+import { applyApprovedStudioUpdate } from '@/src/engine/integration';
 import {
   computeAnnualizedCost,
   evaluateDecisionDrift,
@@ -53,7 +54,7 @@ export default function OpportunityRadarHubScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const { currency, locale } = useSettingsStore();
-  const { workspaces: studios } = useStudioStore();
+  const { workspaces: studios, upsertWorkspace } = useStudioStore();
   const { simulations: twins } = useTwinStore();
   const { lifeMaps } = useLifeMapStore();
 
@@ -648,6 +649,33 @@ export default function OpportunityRadarHubScreen() {
                     radar.refreshOpportunities(sources, locale);
                   }}
                 />
+                {mon.sourceKind === 'studio' && drift.hasActuals ? (
+                  <Button
+                    label="Approve & Apply to Original Studio"
+                    onPress={() => {
+                      const studio = studios.find((s) => s.id === mon.sourceId);
+                      if (!studio) return;
+                      let updated = studio;
+                      if (mon.actuals.recurringMonthlyCost !== undefined) {
+                        updated = applyApprovedStudioUpdate(
+                          updated,
+                          'recurringMonthlyCost',
+                          mon.actuals.recurringMonthlyCost,
+                          'Approved from Opportunity Radar observation',
+                        );
+                      }
+                      if (mon.actuals.expectedMonthlyBenefit !== undefined) {
+                        updated = applyApprovedStudioUpdate(
+                          updated,
+                          'expectedMonthlyBenefit',
+                          mon.actuals.expectedMonthlyBenefit,
+                          'Approved from Opportunity Radar observation',
+                        );
+                      }
+                      upsertWorkspace(updated);
+                    }}
+                  />
+                ) : null}
               </Card>
             );
           })}

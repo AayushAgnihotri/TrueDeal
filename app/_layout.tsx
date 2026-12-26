@@ -21,6 +21,7 @@ import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { useLifeMapStore } from '@/src/store/lifeMapStore';
+import { usePersonalContextStore } from '@/src/store/personalContextStore';
 import { useRadarStore } from '@/src/store/radarStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { useStudioStore } from '@/src/store/studioStore';
@@ -50,6 +51,7 @@ export default function RootLayout() {
   const hydrateTwin = useTwinStore((s) => s.hydrate);
   const hydrateLifeMap = useLifeMapStore((s) => s.hydrate);
   const hydrateRadar = useRadarStore((s) => s.hydrate);
+  const hydrateContext = usePersonalContextStore((s) => s.hydrate);
   const persistedTheme = useSettingsStore((s) => s.theme);
 
   useEffect(() => {
@@ -59,6 +61,7 @@ export default function RootLayout() {
     void hydrateTwin();
     void hydrateLifeMap();
     void hydrateRadar();
+    void hydrateContext();
   }, [
     hydrateSettings,
     hydrateHistory,
@@ -66,6 +69,7 @@ export default function RootLayout() {
     hydrateTwin,
     hydrateLifeMap,
     hydrateRadar,
+    hydrateContext,
   ]);
 
   useEffect(() => {

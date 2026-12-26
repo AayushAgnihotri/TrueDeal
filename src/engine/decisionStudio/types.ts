@@ -1,3 +1,5 @@
+import { DecisionSnapshotRevision } from '../integration/types';
+
 export type DecisionCategory =
   | 'career'
   | 'housing'
@@ -77,6 +79,8 @@ export interface DecisionWorkspace {
   scenarios: StudioScenarios;
   archived?: boolean;
   followUp?: StudioFollowUp;
+  personalContextSyncedAt?: string;
+  revisions?: DecisionSnapshotRevision[];
   createdAt: string;
   updatedAt: string;
 }

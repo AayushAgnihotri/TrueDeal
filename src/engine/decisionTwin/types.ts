@@ -79,6 +79,7 @@ export interface TwinSimulation {
   schemaVersion: number;
   title: string;
   studioWorkspaceId?: string;
+  baselineSyncedAt?: string;
   horizonYears: TwinHorizonYears;
   granularity: TwinGranularity;
   baseline: TwinBaseline;

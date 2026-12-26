@@ -6,6 +6,8 @@ import {
   TwinSimulation,
 } from '../decisionTwin/types';
 
+import { RecurringExpenseItem } from '../opportunityRadar/types';
+
 export type LifeMapDecisionStatus =
   | 'active'
   | 'planned'
@@ -15,7 +17,7 @@ export type LifeMapDecisionStatus =
 
 export interface LifeMapDecisionEntry {
   id: string;
-  sourceKind: 'studio' | 'twin';
+  sourceKind: 'studio' | 'twin' | 'recurring';
   sourceId: string;
   title: string;
   status: LifeMapDecisionStatus;
@@ -41,6 +43,7 @@ export interface LifeMapWorkspace {
   id: string;
   schemaVersion: number;
   title: string;
+  baselineSyncedAt?: string;
   horizonYears: TwinHorizonYears;
   currency: string;
   baseline: TwinBaseline;
@@ -53,6 +56,7 @@ export interface LifeMapWorkspace {
 export interface LifeMapSources {
   studios: DecisionWorkspace[];
   twins: TwinSimulation[];
+  recurringExpenses?: RecurringExpenseItem[];
 }
 
 export interface LifeMapMonthlyPoint {

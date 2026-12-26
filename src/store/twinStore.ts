@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { DecisionWorkspace } from '@/src/engine/decisionStudio';
 import {
+  contextToTwinBaseline,
+  PersonalContext,
+} from '@/src/engine/integration';
+import {
   DEFAULT_STRESS_CONFIG,
   ILLUSTRATIVE_BASELINE,
   LifeEvent,
@@ -44,6 +48,7 @@ export function buildStandaloneTwin(
 
 export function buildTwinFromStudio(
   workspace: DecisionWorkspace,
+  personalContext?: PersonalContext,
 ): TwinSimulation {
   const now = new Date().toISOString();
   const horizonYears: TwinHorizonYears =
@@ -60,9 +65,10 @@ export function buildTwinFromStudio(
     schemaVersion: TWIN_SCHEMA_VERSION,
     title: `${workspace.title} — Twin`,
     studioWorkspaceId: workspace.id,
+    baselineSyncedAt: personalContext ? personalContext.updatedAt : undefined,
     horizonYears,
     granularity: 'monthly',
-    baseline: {},
+    baseline: personalContext ? contextToTwinBaseline(personalContext) : {},
     alternatives: workspace.alternatives.map((a) => ({
       id: a.id,
       name: a.name,
@@ -88,7 +94,10 @@ interface TwinState {
     horizonYears?: TwinHorizonYears,
     useIllustrativeBaseline?: boolean,
   ) => TwinSimulation;
-  createOrOpenFromStudio: (workspace: DecisionWorkspace) => TwinSimulation;
+  createOrOpenFromStudio: (
+    workspace: DecisionWorkspace,
+    personalContext?: PersonalContext,
+  ) => TwinSimulation;
   upsertSimulation: (sim: TwinSimulation) => void;
   duplicateSimulation: (id: string) => TwinSimulation | null;
   deleteSimulation: (id: string) => void;
@@ -113,12 +122,12 @@ export const useTwinStore = create<TwinState>((set, get) => ({
     void saveTwinSimulations(next);
     return sim;
   },
-  createOrOpenFromStudio: (workspace) => {
+  createOrOpenFromStudio: (workspace, personalContext) => {
     const existing = get().simulations.find(
       (s) => s.studioWorkspaceId === workspace.id,
     );
     if (existing) return existing;
-    const sim = buildTwinFromStudio(workspace);
+    const sim = buildTwinFromStudio(workspace, personalContext);
     const next = [sim, ...get().simulations];
     set({ simulations: next });
     void saveTwinSimulations(next);

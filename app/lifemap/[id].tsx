@@ -30,11 +30,17 @@ import {
 } from '@/src/components';
 import { formatMoney } from '@/src/engine';
 import {
+  contextToTwinBaseline,
+  isRecordStaleRelativeToContext,
+} from '@/src/engine/integration';
+import {
   evaluateLifeMapPortfolio,
   exportLifeMapSummaryText,
   LifeMapDecisionStatus,
 } from '@/src/engine/lifeMap';
 import { useLifeMapStore } from '@/src/store/lifeMapStore';
+import { usePersonalContextStore } from '@/src/store/personalContextStore';
+import { useRadarStore } from '@/src/store/radarStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { useStudioStore } from '@/src/store/studioStore';
 import { useTwinStore } from '@/src/store/twinStore';
@@ -57,6 +63,7 @@ export default function LifeMapWorkspaceScreen() {
   const { currency, locale } = useSettingsStore();
   const {
     lifeMaps,
+    upsertLifeMap,
     renameLifeMap,
     duplicateLifeMap,
     addDecisionEntry,
@@ -65,6 +72,8 @@ export default function LifeMapWorkspaceScreen() {
   } = useLifeMapStore();
   const { workspaces: studios } = useStudioStore();
   const { simulations: twins } = useTwinStore();
+  const { recurringExpenses } = useRadarStore();
+  const { context } = usePersonalContextStore();
 
   const workspace = lifeMaps.find((m) => m.id === id);
   const [tab, setTab] = useState<LifeMapTab>('decisions');
@@ -73,8 +82,12 @@ export default function LifeMapWorkspaceScreen() {
 
   const portfolio = useMemo(() => {
     if (!workspace) return null;
-    return evaluateLifeMapPortfolio(workspace, { studios, twins });
-  }, [workspace, studios, twins]);
+    return evaluateLifeMapPortfolio(workspace, {
+      studios,
+      twins,
+      recurringExpenses,
+    });
+  }, [workspace, studios, twins, recurringExpenses]);
 
   const summaryText = useMemo(() => {
     if (!workspace || !portfolio) return '';
@@ -115,6 +128,9 @@ export default function LifeMapWorkspaceScreen() {
         <View style={styles.badges}>
           <Pill label={`${workspace.horizonYears}Y PORTFOLIO`} tone="accent" />
           <Pill label={workspace.currency} tone="neutral" />
+          {isRecordStaleRelativeToContext(workspace.baselineSyncedAt, context) ? (
+            <Pill label="CONTEXT UPDATED" tone="accent" />
+          ) : null}
           <Pill
             label={`${portfolio.collisions.length} COLLISIONS`}
             tone={portfolio.collisions.length > 0 ? 'accent' : 'success'}
@@ -124,6 +140,18 @@ export default function LifeMapWorkspaceScreen() {
         <SectionHeader
           title={workspace.title}
           subtitle={portfolio.runway.summary}
+        />
+
+        <Button
+          label="Sync Personal Context Baseline"
+          variant="secondary"
+          onPress={() =>
+            upsertLifeMap({
+              ...workspace,
+              baseline: contextToTwinBaseline(context, workspace.baseline),
+              baselineSyncedAt: context.updatedAt,
+            })
+          }
         />
 
         <SegmentedControl
@@ -235,6 +263,38 @@ export default function LifeMapWorkspaceScreen() {
                     </View>
                   );
                 })}
+                {recurringExpenses.map((r) => {
+                  const already = workspace.entries.some(
+                    (e) => e.sourceKind === 'recurring' && e.sourceId === r.id,
+                  );
+                  return (
+                    <View key={`r-${r.id}`} style={styles.addRow}>
+                      <Text
+                        style={[
+                          styles.addName,
+                          { color: colors.text, fontFamily: typography.fonts.medium },
+                        ]}
+                      >
+                        [Recurring] {r.serviceName}
+                      </Text>
+                      <Button
+                        label={already ? 'Added' : 'Add'}
+                        variant="secondary"
+                        disabled={already}
+                        onPress={() =>
+                          addDecisionEntry(workspace.id, {
+                            sourceKind: 'recurring',
+                            sourceId: r.id,
+                            title: r.serviceName,
+                            status: 'active',
+                            startMonth: 1,
+                            currency: r.currency,
+                          })
+                        }
+                      />
+                    </View>
+                  );
+                })}
               </View>
             )}
           </Card>
@@ -247,7 +307,9 @@ export default function LifeMapWorkspaceScreen() {
                     router.push(
                       (entry.sourceKind === 'studio'
                         ? `/studio/${entry.sourceId}`
-                        : `/twin/${entry.sourceId}`) as never,
+                        : entry.sourceKind === 'twin'
+                          ? `/twin/${entry.sourceId}`
+                          : '/radar') as never,
                     )
                   }
                   style={styles.entryLink}
