@@ -13,6 +13,10 @@ export interface RentVsBuyInput {
   annualMaintenance: number;
   homeAppreciationPct: number;
   ownershipYears: number;
+  downPaymentOpportunityReturnPct?: number;
+  closingCostPct?: number;
+  sellingCostPct?: number;
+  propertyTaxInflationPct?: number;
 }
 
 export interface RentVsBuyMetrics {
@@ -23,6 +27,8 @@ export interface RentVsBuyMetrics {
   monthlyMortgage: number;
   estimatedHomeValueAtEnd: number;
   remainingLoanBalance: number;
+  downPaymentOpportunityCost: number;
+  transactionCosts: number;
   breakEvenMonth: number | null;
   rentSeries: CumulativePoint[];
   buySeries: CumulativePoint[];
@@ -40,6 +46,10 @@ export const rentVsBuySchema = z.object({
   annualMaintenance: z.number().finite().min(0).max(MAX_MONEY),
   homeAppreciationPct: z.number().finite().min(-20).max(30),
   ownershipYears: z.number().finite().min(1).max(30),
+  downPaymentOpportunityReturnPct: z.number().finite().min(0).max(30).optional(),
+  closingCostPct: z.number().finite().min(0).max(15).optional(),
+  sellingCostPct: z.number().finite().min(0).max(15).optional(),
+  propertyTaxInflationPct: z.number().finite().min(-10).max(20).optional(),
 });
 
 function computeMonthlyMortgage(
@@ -61,8 +71,16 @@ export function compareRentVsBuy(
   const input = rentVsBuySchema.parse(rawInput);
   const warnings: string[] = [];
 
+  const oppReturnPct = input.downPaymentOpportunityReturnPct ?? 6;
+  const closingCostPct = input.closingCostPct ?? 3;
+  const sellingCostPct = input.sellingCostPct ?? 6;
+  const upkeepInflationPct = input.propertyTaxInflationPct ?? 2;
+
   const totalMonths = Math.max(1, Math.round(input.ownershipYears * 12));
   const downPayment = input.homePrice * (input.downPaymentPct / 100);
+  const closingCost = input.homePrice * (closingCostPct / 100);
+  const initialCash = downPayment + closingCost;
+
   const loanPrincipal = Math.max(0, input.homePrice - downPayment);
   const monthlyMortgage = computeMonthlyMortgage(
     loanPrincipal,
@@ -70,18 +88,18 @@ export function compareRentVsBuy(
     input.loanYears,
   );
   const monthlyRate = input.mortgageRatePct / 100 / 12;
-  const monthlyTaxMaint =
-    (input.annualPropertyTax + input.annualMaintenance) / 12;
 
   const rentSeries: CumulativePoint[] = [{ month: 0, cost: 0 }];
   const buySeries: CumulativePoint[] = [
-    { month: 0, cost: round2(downPayment) },
+    { month: 0, cost: round2(initialCash) },
   ];
 
   let cumRent = 0;
-  let cumBuyOutflow = downPayment;
+  let cumBuyOutflow = initialCash;
   let loanBalance = loanPrincipal;
   let breakEvenMonth: number | null = null;
+  let oppCostM = 0;
+  let sellingCostAtEnd = 0;
 
   for (let m = 1; m <= totalMonths; m += 1) {
     const yearIdx = Math.floor((m - 1) / 12);
@@ -96,12 +114,20 @@ export function compareRentVsBuy(
     const principalPaidM = Math.max(0, mortgagePaidM - interestM);
     loanBalance = Math.max(0, loanBalance - principalPaidM);
 
-    cumBuyOutflow += mortgagePaidM + monthlyTaxMaint;
+    const taxMaintM =
+      ((input.annualPropertyTax + input.annualMaintenance) / 12) *
+      Math.pow(1 + upkeepInflationPct / 100, yearIdx);
+    cumBuyOutflow += mortgagePaidM + taxMaintM;
 
     const homeValueM =
       input.homePrice * Math.pow(1 + input.homeAppreciationPct / 100, m / 12);
-    const netEquityM = homeValueM - loanBalance;
-    const buyNetM = cumBuyOutflow - netEquityM;
+    sellingCostAtEnd = homeValueM * (sellingCostPct / 100);
+    const netEquityM = homeValueM - sellingCostAtEnd - loanBalance;
+
+    oppCostM =
+      initialCash * (Math.pow(1 + oppReturnPct / 100, m / 12) - 1);
+
+    const buyNetM = cumBuyOutflow + oppCostM - netEquityM;
 
     rentSeries.push({ month: m, cost: round2(cumRent) });
     buySeries.push({ month: m, cost: round2(buyNetM) });
@@ -118,6 +144,8 @@ export function compareRentVsBuy(
       Math.pow(1 + input.homeAppreciationPct / 100, input.ownershipYears),
   );
   const remainingLoanBalance = round2(loanBalance);
+  const downPaymentOpportunityCost = round2(oppCostM);
+  const transactionCosts = round2(closingCost + sellingCostAtEnd);
 
   let winner: 'a' | 'b' | 'tie' = 'tie';
   if (rentTotalCost < buyNetCost) winner = 'a';
@@ -137,6 +165,8 @@ export function compareRentVsBuy(
   const breakdown: BreakdownItem[] = [
     { label: `Total rent (${totalMonths} mo)`, amount: rentTotalCost },
     { label: 'Down payment', amount: round2(downPayment) },
+    { label: 'Closing & selling costs', amount: transactionCosts },
+    { label: 'Down payment opportunity cost', amount: downPaymentOpportunityCost },
     { label: 'Monthly mortgage payment', amount: round2(monthlyMortgage) },
     { label: 'Buy net cost (after equity)', amount: buyNetCost },
   ];
@@ -150,6 +180,8 @@ export function compareRentVsBuy(
       monthlyMortgage: round2(monthlyMortgage),
       estimatedHomeValueAtEnd,
       remainingLoanBalance,
+      downPaymentOpportunityCost,
+      transactionCosts,
       breakEvenMonth,
       rentSeries,
       buySeries,

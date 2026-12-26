@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { NumericMap, TemplateId } from '@/src/store/inputsStore';
 import { ThemeMode } from '@/src/theme/tokens';
 
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.1.0';
+export const CURRENT_SCHEMA_VERSION = 2;
 export const SETTINGS_STORAGE_KEY = 'truedeal.settings.v1';
 export const HISTORY_STORAGE_KEY = 'truedeal.history.v1';
 
@@ -19,6 +20,7 @@ export interface PersistedSettings {
 
 export interface HistoryItem {
   id: string;
+  schemaVersion?: number;
   templateId: TemplateId;
   title: string;
   createdAt: string;
@@ -58,12 +60,25 @@ export async function saveSettings(settings: PersistedSettings): Promise<void> {
   }
 }
 
+export function migrateHistoryItem(item: HistoryItem): HistoryItem {
+  const version = item.schemaVersion ?? 1;
+  if (version >= CURRENT_SCHEMA_VERSION) {
+    return item;
+  }
+  return {
+    ...item,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    pinned: item.pinned ?? false,
+  };
+}
+
 export async function loadHistory(): Promise<HistoryItem[]> {
   try {
     const raw = await AsyncStorage.getItem(HISTORY_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as HistoryItem[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as HistoryItem[]).map(migrateHistoryItem);
   } catch {
     return [];
   }
@@ -140,6 +155,7 @@ const numericMapSchema = z.record(z.string(), z.number().finite());
 
 const historyItemSchema = z.object({
   id: z.string().min(1),
+  schemaVersion: z.number().int().min(1).optional(),
   templateId: templateIdSchema,
   title: z.string().min(1),
   createdAt: z.string().min(1),
@@ -177,7 +193,7 @@ export function parseImportedHistoryJson(raw: string): HistoryItem[] {
   for (const entry of list) {
     const result = historyItemSchema.safeParse(entry);
     if (result.success) {
-      validItems.push(result.data);
+      validItems.push(migrateHistoryItem(result.data));
     }
   }
   return validItems;

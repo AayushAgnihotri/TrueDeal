@@ -3,10 +3,12 @@
 import { requestAiExplanation } from '../ai';
 import { buildShareSummaryText } from '../share';
 import {
+  CURRENT_SCHEMA_VERSION,
   ENGINE_VERSION,
   exportHistoryCsv,
   exportHistoryJson,
   HistoryItem,
+  migrateHistoryItem,
   parseImportedHistoryJson,
 } from '../storage';
 
@@ -113,5 +115,21 @@ describe('storage & share services', () => {
       insightMessage: 'Resale offsets 25%.',
     });
     expect(ai.headline).toBe('True Cost / month: $25.00');
+
+    const v1Item: HistoryItem = {
+      id: 'old-1',
+      templateId: 'device',
+      title: 'Legacy Item',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+      optionAName: 'Device',
+      optionBName: '',
+      inputs: { a: { purchasePrice: 500 } },
+      resultSnapshot: { headlineLabel: 'Cost', headlineValue: '$10' },
+      engineVersion: '1.0.0',
+    };
+    const migrated = migrateHistoryItem(v1Item);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(migrated.pinned).toBe(false);
   });
 });

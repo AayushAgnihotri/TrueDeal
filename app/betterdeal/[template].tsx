@@ -69,6 +69,10 @@ function computeBetterDealPreview(
         annualMaintenance: a.annualMaintenance ?? 0,
         homeAppreciationPct: a.homeAppreciationPct ?? 3.5,
         ownershipYears: a.ownershipYears ?? 7,
+        downPaymentOpportunityReturnPct:
+          a.downPaymentOpportunityReturnPct ?? 6,
+        closingCostPct: a.closingCostPct ?? 3,
+        sellingCostPct: a.sellingCostPct ?? 6,
       });
       const winnerLabel =
         res.value.winner === 'a'

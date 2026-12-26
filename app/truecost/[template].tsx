@@ -96,6 +96,10 @@ function computeTrueCostPreview(
         ownershipYears: values.ownershipYears ?? 5,
         resaleValue: values.resaleValue ?? 0,
         annualDistance: values.annualDistance ? values.annualDistance : undefined,
+        downPaymentPct: values.downPaymentPct ?? 100,
+        loanAprPct: values.loanAprPct ?? 0,
+        loanYears: values.loanYears ?? 5,
+        annualCostInflationPct: values.annualCostInflationPct ?? 0,
       });
       return {
         primaryLabel: 'True Cost / month',

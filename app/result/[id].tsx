@@ -198,6 +198,10 @@ function useComputedResult(
         ownershipYears: a.ownershipYears ?? 5,
         resaleValue: a.resaleValue ?? 0,
         annualDistance: a.annualDistance ? a.annualDistance : undefined,
+        downPaymentPct: a.downPaymentPct ?? 100,
+        loanAprPct: a.loanAprPct ?? 0,
+        loanYears: a.loanYears ?? 5,
+        annualCostInflationPct: a.annualCostInflationPct ?? 0,
       });
       return {
         kind: 'truecost' as const,
@@ -260,6 +264,10 @@ function useComputedResult(
         annualMaintenance: a.annualMaintenance ?? 0,
         homeAppreciationPct: a.homeAppreciationPct ?? 3.5,
         ownershipYears: a.ownershipYears ?? 7,
+        downPaymentOpportunityReturnPct:
+          a.downPaymentOpportunityReturnPct ?? 6,
+        closingCostPct: a.closingCostPct ?? 3,
+        sellingCostPct: a.sellingCostPct ?? 6,
       });
       const winnerLabel =
         res.value.winner === 'a'
