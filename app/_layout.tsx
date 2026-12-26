@@ -19,6 +19,7 @@ import { useEffect } from 'react';
 import { Platform, Pressable, Text } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useAuthStore } from '@/src/store/authStore';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { useLifeMapStore } from '@/src/store/lifeMapStore';
 import { usePersonalContextStore } from '@/src/store/personalContextStore';
@@ -45,6 +46,7 @@ export default function RootLayout() {
     Inter_700Bold,
   });
 
+  const hydrateAuth = useAuthStore((s) => s.hydrate);
   const hydrateSettings = useSettingsStore((s) => s.hydrate);
   const hydrateHistory = useHistoryStore((s) => s.hydrate);
   const hydrateStudio = useStudioStore((s) => s.hydrate);
@@ -55,6 +57,7 @@ export default function RootLayout() {
   const persistedTheme = useSettingsStore((s) => s.theme);
 
   useEffect(() => {
+    void hydrateAuth();
     void hydrateSettings();
     void hydrateHistory();
     void hydrateStudio();
@@ -63,6 +66,7 @@ export default function RootLayout() {
     void hydrateRadar();
     void hydrateContext();
   }, [
+    hydrateAuth,
     hydrateSettings,
     hydrateHistory,
     hydrateStudio,
@@ -153,6 +157,7 @@ function RootLayoutNav() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="auth" options={{ title: 'Account & Sign In' }} />
         <Stack.Screen name="discover" options={{ title: 'Decision Scanner' }} />
         <Stack.Screen name="studio/index" options={{ title: 'Decision Studio' }} />
         <Stack.Screen name="studio/[id]" options={{ title: 'Decision Workspace' }} />

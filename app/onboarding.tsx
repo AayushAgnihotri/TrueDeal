@@ -73,7 +73,7 @@ export default function OnboardingScreen() {
 
         <View style={styles.actions}>
           <Button
-            label={isLast ? en.onboarding.getStarted : en.onboarding.next}
+            label={isLast ? 'Continue as Guest' : en.onboarding.next}
             fullWidth
             onPress={() => {
               if (isLast) {
@@ -83,6 +83,28 @@ export default function OnboardingScreen() {
               }
             }}
           />
+          {isLast ? (
+            <>
+              <Button
+                label="Create Account"
+                variant="secondary"
+                fullWidth
+                onPress={() => {
+                  setOnboardingDone(true);
+                  router.replace('/auth?mode=signup' as never);
+                }}
+              />
+              <Button
+                label="Sign In"
+                variant="ghost"
+                fullWidth
+                onPress={() => {
+                  setOnboardingDone(true);
+                  router.replace('/auth?mode=signin' as never);
+                }}
+              />
+            </>
+          ) : null}
         </View>
       </View>
     </Screen>

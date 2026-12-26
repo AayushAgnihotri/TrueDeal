@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Calculator } from 'lucide-react-native';
 import { en } from '@/src/i18n/en';
+import { useAuthStore } from '@/src/store/authStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
@@ -18,6 +19,8 @@ export function TopNav() {
   const router = useRouter();
   const pathname = usePathname();
   const currency = useSettingsStore((s) => s.currency);
+  const authMode = useAuthStore((s) => s.mode);
+  const profile = useAuthStore((s) => s.profile);
 
   return (
     <View
@@ -89,6 +92,41 @@ export function TopNav() {
               </Pressable>
             );
           })}
+          <Pressable
+            onPress={() => router.push('/auth' as never)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              authMode === 'authenticated'
+                ? `Signed in as ${profile?.display_name || 'Account'}`
+                : 'Sign in or continue as guest'
+            }
+            style={[
+              styles.link,
+              {
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor:
+                  authMode === 'authenticated'
+                    ? colors.primarySoft
+                    : colors.surfaceAlt,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.linkText,
+                {
+                  color:
+                    authMode === 'authenticated' ? colors.primary : colors.text,
+                  fontFamily: typography.fonts.semibold,
+                },
+              ]}
+            >
+              {authMode === 'authenticated'
+                ? profile?.display_name || 'Account'
+                : 'Guest'}
+            </Text>
+          </Pressable>
           <Pressable
             onPress={() => router.push('/settings')}
             accessibilityRole="button"

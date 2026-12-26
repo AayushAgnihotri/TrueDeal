@@ -28,6 +28,7 @@ import {
   exportHistoryJson,
   parseImportedHistoryJson,
 } from '@/src/services/storage';
+import { useAuthStore } from '@/src/store/authStore';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { usePersonalContextStore } from '@/src/store/personalContextStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
@@ -58,6 +59,22 @@ export default function SettingsScreen() {
   const { items, importItems } = useHistoryStore();
   const { context: personalContext, updateFields: updatePersonalContext } =
     usePersonalContextStore();
+  const {
+    mode: authMode,
+    user: authUser,
+    profile: authProfile,
+    loading: authLoading,
+    notice: authNotice,
+    error: authError,
+    saveProfile,
+    signOut,
+  } = useAuthStore();
+  const [profileName, setProfileName] = useState(
+    authProfile?.display_name ?? '',
+  );
+  const [profileRegion, setProfileRegion] = useState(
+    authProfile?.region ?? 'en-US',
+  );
 
   const [currencyModalOpen, setCurrencyModalOpen] = useState(false);
   const [currencyQuery, setCurrencyQuery] = useState('');
@@ -268,6 +285,104 @@ export default function SettingsScreen() {
           {backupStatus ? (
             <Pill label={backupStatus} tone="primary" />
           ) : null}
+        </Card>
+
+        <Card style={styles.card}>
+          <View style={styles.row}>
+            <Text
+              style={[
+                styles.cardTitle,
+                { color: colors.text, fontFamily: typography.fonts.semibold },
+              ]}
+            >
+              Account Profile
+            </Text>
+            <Pill
+              label={authMode === 'authenticated' ? 'SIGNED IN' : 'GUEST MODE'}
+              tone={authMode === 'authenticated' ? 'success' : 'neutral'}
+            />
+          </View>
+          {authMode === 'authenticated' && authUser ? (
+            <>
+              <Text style={[styles.body, { color: colors.textMuted }]}>
+                Email: {authUser.email}
+              </Text>
+              <TextInput
+                value={profileName || authProfile?.display_name || ''}
+                onChangeText={setProfileName}
+                placeholder="Display name"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    color: colors.text,
+                    borderColor: colors.border,
+                    backgroundColor: colors.surfaceAlt,
+                  },
+                ]}
+              />
+              <TextInput
+                value={profileRegion}
+                onChangeText={setProfileRegion}
+                placeholder="Region (e.g., en-IN, en-US)"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    color: colors.text,
+                    borderColor: colors.border,
+                    backgroundColor: colors.surfaceAlt,
+                  },
+                ]}
+              />
+              {authError ? (
+                <Text style={[styles.body, { color: colors.danger }]}>
+                  {authError}
+                </Text>
+              ) : null}
+              {authNotice ? (
+                <Text style={[styles.body, { color: colors.success }]}>
+                  {authNotice}
+                </Text>
+              ) : null}
+              <View style={styles.row}>
+                <Button
+                  label={authLoading ? 'Saving...' : 'Save Profile'}
+                  disabled={authLoading}
+                  onPress={async () => {
+                    const ok = await saveProfile({
+                      display_name:
+                        profileName.trim() ||
+                        authProfile?.display_name ||
+                        'TrueDeal User',
+                      preferred_currency: currency,
+                      region: profileRegion.trim() || 'en-US',
+                    });
+                    if (ok) {
+                      updatePersonalContext({ preferredCurrency: currency });
+                    }
+                  }}
+                />
+                <Button
+                  label="Sign Out"
+                  variant="secondary"
+                  onPress={() => void signOut()}
+                />
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.body, { color: colors.textMuted }]}>
+                Using TrueDeal as Guest. All calculations and workspaces are
+                saved locally on this device.
+              </Text>
+              <Button
+                label="Sign In or Create Account"
+                variant="secondary"
+                onPress={() => router.push('/auth' as never)}
+              />
+            </>
+          )}
         </Card>
 
         <Card style={styles.card}>
