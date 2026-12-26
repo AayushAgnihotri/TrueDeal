@@ -126,14 +126,14 @@ describe('P9.6A Auth, Session, Guest Access & RLS Policies', () => {
     const schemaSql = fs.readFileSync(
       path.join(
         process.cwd(),
-        'supabase/migrations/202612260001_initial_schema.sql',
+        'supabase/migrations/20261226141901_initial_schema.sql',
       ),
       'utf8',
     );
     const rlsSql = fs.readFileSync(
       path.join(
         process.cwd(),
-        'supabase/migrations/202612260002_rls_policies.sql',
+        'supabase/migrations/20261226141902_rls_policies.sql',
       ),
       'utf8',
     );
