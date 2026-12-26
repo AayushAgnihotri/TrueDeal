@@ -61,7 +61,7 @@ export default function DecisionStudioHubScreen() {
       newCategory,
     );
     setNewTitle('');
-    router.push(`/studio/${ws.id}`);
+    router.push(`/studio/${ws.id}` as never);
   };
 
   return (
@@ -166,19 +166,20 @@ export default function DecisionStudioHubScreen() {
 
       {visibleWorkspaces.length === 0 ? (
         <EmptyState
+          icon={<Layers size={24} color={colors.textMuted} />}
           title={
             filter === 'archived'
               ? 'No archived decisions'
               : 'No decision workspaces yet'
           }
-          description="Create a workspace above to compare alternatives, priorities, flip points, and Best/Expected/Worst scenarios."
+          body="Create a workspace above to compare alternatives, priorities, flip points, and Best/Expected/Worst scenarios."
         />
       ) : (
         <View style={styles.list}>
           {visibleWorkspaces.map((ws) => (
             <Card key={ws.id} style={styles.wsCard}>
               <Pressable
-                onPress={() => router.push(`/studio/${ws.id}`)}
+                onPress={() => router.push(`/studio/${ws.id}` as never)}
                 style={styles.wsMain}
               >
                 <View style={styles.wsTopRow}>
@@ -220,12 +221,12 @@ export default function DecisionStudioHubScreen() {
                 <Button
                   label="Open"
                   variant="secondary"
-                  onPress={() => router.push(`/studio/${ws.id}`)}
+                  onPress={() => router.push(`/studio/${ws.id}` as never)}
                 />
                 <Pressable
                   onPress={() => {
                     const copy = duplicateWorkspace(ws.id);
-                    if (copy) router.push(`/studio/${copy.id}`);
+                    if (copy) router.push(`/studio/${copy.id}` as never);
                   }}
                   accessibilityLabel="Duplicate workspace"
                   style={[styles.iconBtn, { borderColor: colors.border }]}
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
   },
   composerCard: {
     gap: spacing[3],
-    marginBottom: spacing[5],
+    marginBottom: spacing[6],
   },
   composerHeader: {
     flexDirection: 'row',

@@ -174,7 +174,7 @@ export default function HomeScreen() {
             <Button
               label="Decision Studio"
               variant="secondary"
-              onPress={() => router.push('/studio')}
+              onPress={() => router.push('/studio' as never)}
             />
             <Button
               label="Decision Scanner"

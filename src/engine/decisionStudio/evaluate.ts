@@ -280,8 +280,7 @@ export function evaluateStudioAlternatives(
           rawScore = mapScore10To100(alt.customScores?.[crit.id]);
         }
 
-        const isMissing = rawScore === null;
-        if (isMissing) {
+        if (rawScore === null) {
           missingCriteria.push(crit.label);
         } else {
           knownWeightSum += crit.normalizedWeight;
@@ -293,10 +292,11 @@ export function evaluateStudioAlternatives(
           label: crit.label,
           normalizedWeight: crit.normalizedWeight,
           rawScore,
-          weightedContribution: isMissing
-            ? 0
-            : round2(rawScore * crit.normalizedWeight),
-          isMissing,
+          weightedContribution:
+            rawScore === null
+              ? 0
+              : round2(rawScore * crit.normalizedWeight),
+          isMissing: rawScore === null,
         };
       });
 

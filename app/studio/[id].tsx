@@ -14,6 +14,7 @@ import {
   Check,
   Copy,
   GitCompare,
+  Layers,
   Plus,
   Share2,
   Trash2,
@@ -174,10 +175,11 @@ export default function DecisionWorkspaceScreen() {
     return (
       <Screen>
         <EmptyState
+          icon={<Layers size={24} color={colors.textMuted} />}
           title="Decision workspace not found"
-          description="Return to Decision Studio to open or create a workspace."
+          body="Return to Decision Studio to open or create a workspace."
           actionLabel="Go to Decision Studio"
-          onAction={() => router.replace('/studio')}
+          onAction={() => router.replace('/studio' as never)}
         />
       </Screen>
     );
@@ -1004,7 +1006,7 @@ export default function DecisionWorkspaceScreen() {
                 variant="secondary"
                 onPress={() => {
                   const copy = duplicateWorkspace(workspace.id);
-                  if (copy) router.replace(`/studio/${copy.id}`);
+                  if (copy) router.replace(`/studio/${copy.id}` as never);
                 }}
                 icon={<Copy size={15} color={colors.text} />}
               />
