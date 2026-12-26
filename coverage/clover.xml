@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1798255319912" clover="3.2.0">
-  <project timestamp="1798255319912" name="All files">
-    <metrics statements="1549" coveredstatements="1467" conditionals="1241" coveredconditionals="892" methods="182" coveredmethods="168" elements="2972" coveredelements="2527" complexity="0" loc="1549" ncloc="1549" packages="5" files="48" classes="48"/>
+<coverage generated="1798256780886" clover="3.2.0">
+  <project timestamp="1798256780887" name="All files">
+    <metrics statements="1550" coveredstatements="1468" conditionals="1241" coveredconditionals="892" methods="182" coveredmethods="168" elements="2973" coveredelements="2528" complexity="0" loc="1550" ncloc="1550" packages="5" files="49" classes="49"/>
     <package name="engine">
-      <metrics statements="649" coveredstatements="644" conditionals="360" coveredconditionals="304" methods="48" coveredmethods="48"/>
+      <metrics statements="650" coveredstatements="645" conditionals="360" coveredconditionals="304" methods="48" coveredmethods="48"/>
       <file name="appliance.ts" path="C:\Users\hp\OneDrive\Desktop\New folder\TrueDeal\src\engine\appliance.ts">
         <metrics statements="20" coveredstatements="20" conditionals="6" coveredconditionals="6" methods="1" coveredmethods="1"/>
         <line num="7" count="6" type="stmt"/>
@@ -142,6 +142,10 @@
         <line num="125" count="7" type="stmt"/>
         <line num="127" count="7" type="stmt"/>
         <line num="133" count="7" type="stmt"/>
+      </file>
+      <file name="currencies.ts" path="C:\Users\hp\OneDrive\Desktop\New folder\TrueDeal\src\engine\currencies.ts">
+        <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+        <line num="8" count="6" type="stmt"/>
       </file>
       <file name="discovery.ts" path="C:\Users\hp\OneDrive\Desktop\New folder\TrueDeal\src\engine\discovery.ts">
         <metrics statements="64" coveredstatements="60" conditionals="57" coveredconditionals="40" methods="7" coveredmethods="7"/>

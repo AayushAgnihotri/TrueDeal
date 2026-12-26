@@ -245,6 +245,16 @@ BRF:28
 BRH:25
 end_of_record
 TN:
+SF:src\engine\currencies.ts
+FNF:0
+FNH:0
+DA:8,6
+LF:1
+LH:1
+BRF:0
+BRH:0
+end_of_record
+TN:
 SF:src\engine\discovery.ts
 FN:78,scanDecision
 FN:187,inferCategoryFromText

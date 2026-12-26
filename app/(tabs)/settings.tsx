@@ -22,6 +22,7 @@ import {
   SegmentedControl,
   SliderField,
 } from '@/src/components';
+import { SUPPORTED_CURRENCIES } from '@/src/engine';
 import { en } from '@/src/i18n/en';
 import {
   exportHistoryJson,
@@ -31,19 +32,6 @@ import { useHistoryStore } from '@/src/store/historyStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { layout, radius, spacing, ThemeMode, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
-
-const CURRENCIES = [
-  { code: 'USD', name: 'US Dollar', locale: 'en-US' },
-  { code: 'INR', name: 'Indian Rupee', locale: 'en-IN' },
-  { code: 'EUR', name: 'Euro', locale: 'de-DE' },
-  { code: 'GBP', name: 'British Pound', locale: 'en-GB' },
-  { code: 'CAD', name: 'Canadian Dollar', locale: 'en-CA' },
-  { code: 'AUD', name: 'Australian Dollar', locale: 'en-AU' },
-  { code: 'JPY', name: 'Japanese Yen', locale: 'ja-JP' },
-  { code: 'SGD', name: 'Singapore Dollar', locale: 'en-SG' },
-  { code: 'AED', name: 'UAE Dirham', locale: 'en-AE' },
-  { code: 'CHF', name: 'Swiss Franc', locale: 'de-CH' },
-];
 
 const THEME_OPTIONS: { label: string; value: ThemeMode }[] = [
   { label: en.settings.themeSystem, value: 'system' },
@@ -76,10 +64,12 @@ export default function SettingsScreen() {
 
   const filteredCurrencies = useMemo(() => {
     const q = currencyQuery.trim().toLowerCase();
-    if (!q) return CURRENCIES;
-    return CURRENCIES.filter(
+    if (!q) return SUPPORTED_CURRENCIES;
+    return SUPPORTED_CURRENCIES.filter(
       (c) =>
-        c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q),
+        c.code.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.symbol.toLowerCase().includes(q),
     );
   }, [currencyQuery]);
 

@@ -2,6 +2,7 @@ export * from './appliance';
 export * from './billOptimizer';
 export * from './car';
 export * from './compare';
+export * from './currencies';
 export * from './discovery';
 export * from './educationRoi';
 export * from './format';

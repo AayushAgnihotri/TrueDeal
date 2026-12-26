@@ -32,6 +32,12 @@ function detectDefaultCurrency(locale: string): string {
   const upper = locale.toUpperCase();
   if (upper.includes('-IN') || upper.endsWith('_IN')) return 'INR';
   if (upper.includes('-GB') || upper.endsWith('_GB')) return 'GBP';
+  if (upper.includes('-SA') || upper.endsWith('_SA')) return 'SAR';
+  if (upper.includes('-AE') || upper.endsWith('_AE')) return 'AED';
+  if (upper.includes('-JP') || upper.endsWith('_JP')) return 'JPY';
+  if (upper.includes('-CN') || upper.endsWith('_CN')) return 'CNY';
+  if (upper.includes('-RU') || upper.endsWith('_RU')) return 'RUB';
+  if (upper.includes('-CH') || upper.endsWith('_CH')) return 'CHF';
   if (upper.includes('-CA') || upper.endsWith('_CA')) return 'CAD';
   if (upper.includes('-AU') || upper.endsWith('_AU')) return 'AUD';
   if (

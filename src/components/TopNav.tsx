@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Calculator } from 'lucide-react-native';
 import { en } from '@/src/i18n/en';
+import { useSettingsStore } from '@/src/store/settingsStore';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
@@ -16,6 +17,7 @@ export function TopNav() {
   const { colors } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
+  const currency = useSettingsStore((s) => s.currency);
 
   return (
     <View
@@ -87,6 +89,31 @@ export function TopNav() {
               </Pressable>
             );
           })}
+          <Pressable
+            onPress={() => router.push('/settings')}
+            accessibilityRole="button"
+            accessibilityLabel={`Change currency (current ${currency})`}
+            style={[
+              styles.link,
+              {
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.surfaceAlt,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.linkText,
+                {
+                  color: colors.text,
+                  fontFamily: typography.fonts.semibold,
+                },
+              ]}
+            >
+              {currency}
+            </Text>
+          </Pressable>
         </View>
       </View>
     </View>
