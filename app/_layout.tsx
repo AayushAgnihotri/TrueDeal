@@ -158,6 +158,7 @@ function RootLayoutNav() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="auth" options={{ title: 'Account & Sign In' }} />
+        <Stack.Screen name="migrate" options={{ title: 'Migrate Local Data' }} />
         <Stack.Screen name="discover" options={{ title: 'Decision Scanner' }} />
         <Stack.Screen name="studio/index" options={{ title: 'Decision Studio' }} />
         <Stack.Screen name="studio/[id]" options={{ title: 'Decision Workspace' }} />

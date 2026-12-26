@@ -369,6 +369,11 @@ export default function SettingsScreen() {
                   onPress={() => void signOut()}
                 />
               </View>
+              <Button
+                label="Migrate Local Data to Cloud"
+                variant="secondary"
+                onPress={() => router.push('/migrate' as never)}
+              />
             </>
           ) : (
             <>
