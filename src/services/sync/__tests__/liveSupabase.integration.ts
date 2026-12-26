@@ -7,12 +7,19 @@
  * Run explicitly against the deployed Mumbai Supabase project with an isolated test account:
  *   $env:TRUEDEAL_TEST_EMAIL="..."; $env:TRUEDEAL_TEST_PASSWORD="..."; npx jest src/services/sync/__tests__/liveSupabase.integration.ts
  */
-import fs from 'fs';
-import path from 'path';
 import { createClient } from '@supabase/supabase-js';
 
 function loadEnvLocal(): Record<string, string> {
   const out: Record<string, string> = {};
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require('fs') as {
+    existsSync: (p: string) => boolean;
+    readFileSync: (p: string, enc: string) => string;
+  };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const path = require('path') as {
+    resolve: (...segs: string[]) => string;
+  };
   const envPath = path.resolve(process.cwd(), '.env.local');
   if (!fs.existsSync(envPath)) return out;
   for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
