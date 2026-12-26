@@ -182,6 +182,11 @@ export default function HomeScreen() {
               onPress={() => router.push('/twin' as never)}
             />
             <Button
+              label="LifeMap"
+              variant="secondary"
+              onPress={() => router.push('/lifemap' as never)}
+            />
+            <Button
               label="Decision Scanner"
               variant="ghost"
               onPress={() => router.push('/discover')}

@@ -20,6 +20,7 @@ import { Platform, Pressable, Text } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useHistoryStore } from '@/src/store/historyStore';
+import { useLifeMapStore } from '@/src/store/lifeMapStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { useStudioStore } from '@/src/store/studioStore';
 import { useTwinStore } from '@/src/store/twinStore';
@@ -46,6 +47,7 @@ export default function RootLayout() {
   const hydrateHistory = useHistoryStore((s) => s.hydrate);
   const hydrateStudio = useStudioStore((s) => s.hydrate);
   const hydrateTwin = useTwinStore((s) => s.hydrate);
+  const hydrateLifeMap = useLifeMapStore((s) => s.hydrate);
   const persistedTheme = useSettingsStore((s) => s.theme);
 
   useEffect(() => {
@@ -53,7 +55,14 @@ export default function RootLayout() {
     void hydrateHistory();
     void hydrateStudio();
     void hydrateTwin();
-  }, [hydrateSettings, hydrateHistory, hydrateStudio, hydrateTwin]);
+    void hydrateLifeMap();
+  }, [
+    hydrateSettings,
+    hydrateHistory,
+    hydrateStudio,
+    hydrateTwin,
+    hydrateLifeMap,
+  ]);
 
   useEffect(() => {
     if (loaded || error) {
@@ -141,6 +150,8 @@ function RootLayoutNav() {
         <Stack.Screen name="studio/[id]" options={{ title: 'Decision Workspace' }} />
         <Stack.Screen name="twin/index" options={{ title: 'Decision Twin' }} />
         <Stack.Screen name="twin/[id]" options={{ title: 'Future Simulator' }} />
+        <Stack.Screen name="lifemap/index" options={{ title: 'LifeMap' }} />
+        <Stack.Screen name="lifemap/[id]" options={{ title: 'LifeMap Portfolio' }} />
         <Stack.Screen name="plus" options={{ title: 'TrueDeal Plus' }} />
         <Stack.Screen name="truecost/index" options={{ title: 'TrueCost' }} />
         <Stack.Screen

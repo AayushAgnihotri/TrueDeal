@@ -13,6 +13,7 @@ export * from './EmptyState';
 export * from './ExpandableCostLayer';
 export * from './Hero3DStage';
 export * from './InsightCard';
+export * from './LifeMapChart';
 export * from './LiveResultBar';
 export * from './MechanicalToggle';
 export * from './NumberField';
