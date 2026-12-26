@@ -35,11 +35,9 @@ export default function HistoryScreen() {
   const { items, renameItem, togglePin, duplicateItem, deleteItem, clearAll } =
     useHistoryStore();
   const { setActiveDraft } = useInputsStore();
-  const { plan, currency, locale } = useSettingsStore((s) => ({
-    plan: s.plan,
-    currency: s.currency,
-    locale: s.locale,
-  }));
+  const plan = useSettingsStore((s) => s.plan);
+  const currency = useSettingsStore((s) => s.currency);
+  const locale = useSettingsStore((s) => s.locale);
   const moneySaved = useMemo(() => computeMoneySavedSummary(items), [items]);
 
   const [query, setQuery] = useState('');
