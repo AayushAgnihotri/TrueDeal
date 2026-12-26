@@ -18,6 +18,16 @@ export interface PersistedSettings {
   plan?: 'free' | 'plus';
 }
 
+export type FollowUpStatus = 'pending' | 'chose_a' | 'chose_b' | 'skipped';
+
+export interface DecisionFollowUp {
+  status: FollowUpStatus;
+  actualCost?: number;
+  actualSavings?: number;
+  journalNote?: string;
+  updatedAt?: string;
+}
+
 export interface HistoryItem {
   id: string;
   schemaVersion?: number;
@@ -27,6 +37,7 @@ export interface HistoryItem {
   updatedAt: string;
   pinned?: boolean;
   note?: string;
+  followUp?: DecisionFollowUp;
   optionAName: string;
   optionBName: string;
   inputs: {
