@@ -3,6 +3,7 @@
 import { requestAiExplanation } from '../ai';
 import { buildShareSummaryText } from '../share';
 import {
+  computeMoneySavedSummary,
   CURRENT_SCHEMA_VERSION,
   ENGINE_VERSION,
   exportHistoryCsv,
@@ -131,5 +132,19 @@ describe('storage & share services', () => {
     const migrated = migrateHistoryItem(v1Item);
     expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(migrated.pinned).toBe(false);
+
+    const summary = computeMoneySavedSummary([
+      {
+        ...migrated,
+        followUp: { status: 'chose_b', actualSavings: 250 },
+      },
+      {
+        ...migrated,
+        id: 'old-2',
+        followUp: { status: 'pending', actualSavings: 0 },
+      },
+    ]);
+    expect(summary.totalSaved).toBe(250);
+    expect(summary.followedUpCount).toBe(1);
   });
 });

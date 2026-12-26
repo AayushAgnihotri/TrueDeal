@@ -12,6 +12,7 @@ import {
   CostOfWaitingCard,
   DecisionBalance,
   DecisionIntelligencePanel,
+  DecisionJournalCard,
   EmptyState,
   InsightCard,
   Pill,
@@ -642,8 +643,12 @@ export default function ResultScreen() {
   const router = useRouter();
   const { currency, locale } = useSettingsStore();
   const { activeDraft } = useInputsStore();
-  const { items: historyItems, hydrated: historyHydrated, saveDraftToHistory } =
-    useHistoryStore();
+  const {
+    items: historyItems,
+    hydrated: historyHydrated,
+    saveDraftToHistory,
+    updateFollowUp,
+  } = useHistoryStore();
 
   const [sensitivityOverride, setSensitivityOverride] = useState<number | null>(
     null,
@@ -655,24 +660,30 @@ export default function ResultScreen() {
 
   const routeId = Array.isArray(id) ? id[0] : id;
   const isDraft = routeId === 'draft';
+  const savedHistoryItem = useMemo(
+    () =>
+      isDraft
+        ? undefined
+        : historyItems.find((item) => item.id === routeId),
+    [isDraft, historyItems, routeId],
+  );
 
   const resolvedSourceDraft = useMemo<DraftCalculation | null>(() => {
     if (isDraft) {
       return activeDraft;
     }
-    const saved = historyItems.find((item) => item.id === routeId);
-    if (!saved) {
+    if (!savedHistoryItem) {
       return null;
     }
     return {
-      templateId: saved.templateId,
-      optionAName: saved.optionAName,
-      optionBName: saved.optionBName,
-      optionA: saved.inputs.a,
-      optionB: saved.inputs.b,
-      valueOfTimePerHour: saved.inputs.valueOfTimePerHour,
+      templateId: savedHistoryItem.templateId,
+      optionAName: savedHistoryItem.optionAName,
+      optionBName: savedHistoryItem.optionBName,
+      optionA: savedHistoryItem.inputs.a,
+      optionB: savedHistoryItem.inputs.b,
+      valueOfTimePerHour: savedHistoryItem.inputs.valueOfTimePerHour,
     };
-  }, [isDraft, activeDraft, historyItems, routeId]);
+  }, [isDraft, activeDraft, savedHistoryItem]);
 
   const computed = useComputedResult(
     resolvedSourceDraft,
@@ -985,6 +996,14 @@ export default function ResultScreen() {
           currency={currency}
           locale={locale}
         />
+
+        {savedHistoryItem ? (
+          <DecisionJournalCard
+            initialFollowUp={savedHistoryItem.followUp}
+            currency={currency}
+            onSaveFollowUp={(next) => updateFollowUp(savedHistoryItem.id, next)}
+          />
+        ) : null}
 
         <Text
           style={[

@@ -8,6 +8,7 @@ export * from './charts/CumulativeLineChart';
 export * from './CostOfWaitingCard';
 export * from './DecisionBalance';
 export * from './DecisionIntelligencePanel';
+export * from './DecisionJournalCard';
 export * from './EmptyState';
 export * from './ExpandableCostLayer';
 export * from './Hero3DStage';

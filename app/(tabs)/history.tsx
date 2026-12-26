@@ -13,8 +13,13 @@ import {
   SectionHeader,
   SegmentedControl,
 } from '@/src/components';
+import { formatMoney } from '@/src/engine';
 import { en } from '@/src/i18n/en';
-import { exportHistoryCsv, HistoryItem } from '@/src/services/storage';
+import {
+  computeMoneySavedSummary,
+  exportHistoryCsv,
+  HistoryItem,
+} from '@/src/services/storage';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { useInputsStore } from '@/src/store/inputsStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
@@ -30,7 +35,12 @@ export default function HistoryScreen() {
   const { items, renameItem, togglePin, duplicateItem, deleteItem, clearAll } =
     useHistoryStore();
   const { setActiveDraft } = useInputsStore();
-  const plan = useSettingsStore((s) => s.plan);
+  const { plan, currency, locale } = useSettingsStore((s) => ({
+    plan: s.plan,
+    currency: s.currency,
+    locale: s.locale,
+  }));
+  const moneySaved = useMemo(() => computeMoneySavedSummary(items), [items]);
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<HistoryFilter>('all');
@@ -134,6 +144,37 @@ export default function HistoryScreen() {
 
       {items.length > 0 ? (
         <View style={styles.controlsStack}>
+          <Card variant="instrument" style={styles.trackerCard}>
+            <View style={styles.trackerCol}>
+              <Text
+                style={[
+                  styles.trackerTag,
+                  {
+                    color: colors.accent,
+                    fontFamily: typography.fonts.semibold,
+                  },
+                ]}
+              >
+                MONEY SAVED TRACKER
+              </Text>
+              <Text
+                style={[
+                  styles.trackerValue,
+                  {
+                    color: colors.textOnInstrument,
+                    fontFamily: typography.fonts.bold,
+                  },
+                ]}
+              >
+                {formatMoney(moneySaved.totalSaved, currency, locale)}
+              </Text>
+            </View>
+            <Pill
+              label={`${moneySaved.followedUpCount} / ${items.length} tracked`}
+              tone="primary"
+            />
+          </Card>
+
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -191,6 +232,12 @@ export default function HistoryScreen() {
                 <View style={styles.itemMeta}>
                   <Pill label={item.templateId} tone="primary" />
                   {item.pinned ? <Pill label="Pinned" tone="accent" /> : null}
+                  {item.followUp && item.followUp.status !== 'pending' ? (
+                    <Pill
+                      label={item.followUp.status.replace('_', ' ')}
+                      tone="success"
+                    />
+                  ) : null}
                   <Text
                     style={[
                       styles.date,
@@ -379,6 +426,23 @@ const styles = StyleSheet.create({
   controlsStack: {
     gap: spacing[3],
     marginBottom: spacing[4],
+  },
+  trackerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[3],
+  },
+  trackerCol: {
+    gap: 2,
+  },
+  trackerTag: {
+    fontSize: 10,
+    letterSpacing: 1.1,
+  },
+  trackerValue: {
+    fontSize: typography.sizes.xl,
+    fontVariant: ['tabular-nums'],
   },
   searchInput: {
     minHeight: layout.minTouchTarget,

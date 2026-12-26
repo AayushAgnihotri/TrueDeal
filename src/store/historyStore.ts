@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  DecisionFollowUp,
   ENGINE_VERSION,
   HistoryItem,
   loadHistory,
@@ -18,6 +19,7 @@ interface HistoryState {
   ) => HistoryItem;
   renameItem: (id: string, newTitle: string) => void;
   togglePin: (id: string) => void;
+  updateFollowUp: (id: string, followUp: DecisionFollowUp) => void;
   duplicateItem: (id: string) => HistoryItem | null;
   deleteItem: (id: string) => void;
   clearAll: () => void;
@@ -71,6 +73,20 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   togglePin: (id) => {
     const next = get().items.map((item) =>
       item.id === id ? { ...item, pinned: !item.pinned } : item,
+    );
+    set({ items: next });
+    void saveHistory(next);
+  },
+  updateFollowUp: (id, followUp) => {
+    const now = new Date().toISOString();
+    const next = get().items.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            updatedAt: now,
+            followUp: { ...followUp, updatedAt: now },
+          }
+        : item,
     );
     set({ items: next });
     void saveHistory(next);

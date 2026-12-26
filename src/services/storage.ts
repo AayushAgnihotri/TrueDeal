@@ -71,6 +71,26 @@ export async function saveSettings(settings: PersistedSettings): Promise<void> {
   }
 }
 
+export function computeMoneySavedSummary(items: HistoryItem[]): {
+  totalSaved: number;
+  followedUpCount: number;
+} {
+  let totalSaved = 0;
+  let followedUpCount = 0;
+  for (const item of items) {
+    if (item.followUp && item.followUp.status !== 'pending') {
+      followedUpCount += 1;
+    }
+    if (item.followUp?.actualSavings && item.followUp.actualSavings > 0) {
+      totalSaved += item.followUp.actualSavings;
+    }
+  }
+  return {
+    totalSaved: Math.round(totalSaved * 100) / 100,
+    followedUpCount,
+  };
+}
+
 export function migrateHistoryItem(item: HistoryItem): HistoryItem {
   const version = item.schemaVersion ?? 1;
   if (version >= CURRENT_SCHEMA_VERSION) {
@@ -164,6 +184,14 @@ const templateIdSchema = z.enum([
 
 const numericMapSchema = z.record(z.string(), z.number().finite());
 
+const followUpSchema = z.object({
+  status: z.enum(['pending', 'chose_a', 'chose_b', 'skipped']),
+  actualCost: z.number().finite().min(0).optional(),
+  actualSavings: z.number().finite().min(0).optional(),
+  journalNote: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+
 const historyItemSchema = z.object({
   id: z.string().min(1),
   schemaVersion: z.number().int().min(1).optional(),
@@ -173,6 +201,7 @@ const historyItemSchema = z.object({
   updatedAt: z.string().min(1),
   pinned: z.boolean().optional(),
   note: z.string().optional(),
+  followUp: followUpSchema.optional(),
   optionAName: z.string(),
   optionBName: z.string(),
   inputs: z.object({
