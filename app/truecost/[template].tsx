@@ -15,6 +15,8 @@ import {
   calculateCarTco,
   calculateDeviceTco,
   calculateSubscriptionTco,
+  evaluateBillOptimizer,
+  evaluateEducationRoi,
   formatMoney,
 } from '@/src/engine';
 import { en } from '@/src/i18n/en';
@@ -29,6 +31,8 @@ const TRUECOST_IDS = new Set<TemplateId>([
   'appliance',
   'subscription',
   'car',
+  'bill-optimizer',
+  'education-roi',
 ]);
 
 function computeTrueCostPreview(
@@ -105,6 +109,46 @@ function computeTrueCostPreview(
         primaryLabel: 'True Cost / month',
         primaryValue: formatMoney(res.value.perMonth, currency, locale),
         secondaryText: `Total ${formatMoney(res.value.totalCost, currency, locale)} · ${formatMoney(res.value.perDay, currency, locale)}/day`,
+        warnings: res.warnings,
+      };
+    }
+
+    if (templateId === 'bill-optimizer') {
+      const res = evaluateBillOptimizer({
+        currentMonthlyBill: values.currentMonthlyBill ?? 0,
+        newMonthlyBill: values.newMonthlyBill ?? 0,
+        switchingFee: values.switchingFee ?? 0,
+        earlyTerminationFee: values.earlyTerminationFee ?? 0,
+        contractMonths: Math.max(1, Math.round(values.contractMonths ?? 24)),
+        annualRateIncreasePct: values.annualRateIncreasePct ?? 0,
+      });
+      return {
+        primaryLabel: res.value.worthSwitching ? 'Net Savings' : 'Net Difference',
+        primaryValue: formatMoney(
+          Math.abs(res.value.netSavings),
+          currency,
+          locale,
+        ),
+        secondaryText: res.value.headlineMessage,
+        warnings: res.warnings,
+      };
+    }
+
+    if (templateId === 'education-roi') {
+      const res = evaluateEducationRoi({
+        tuitionAndFees: values.tuitionAndFees ?? 0,
+        booksAndSupplies: values.booksAndSupplies ?? 0,
+        programMonths: values.programMonths ?? 6,
+        foregoneMonthlyIncome: values.foregoneMonthlyIncome ?? 0,
+        expectedMonthlySalaryIncrease:
+          values.expectedMonthlySalaryIncrease ?? 0,
+        evaluationYears: values.evaluationYears ?? 5,
+        annualRaisePct: values.annualRaisePct ?? 3,
+      });
+      return {
+        primaryLabel: 'Net Education ROI',
+        primaryValue: formatMoney(res.value.netRoiAmount, currency, locale),
+        secondaryText: res.value.headlineMessage,
         warnings: res.warnings,
       };
     }

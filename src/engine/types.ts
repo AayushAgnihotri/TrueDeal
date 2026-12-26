@@ -152,3 +152,105 @@ export interface CostTimeThresholdMetrics {
   valueOfTimeThreshold: number | null;
   message: string;
 }
+
+export interface ThreeWayOptionInput {
+  id: 'a' | 'b' | 'c';
+  name: string;
+  upfrontCost: number;
+  monthlyCost: number;
+  resaleOrCredit: number;
+  ownershipMonths: number;
+}
+
+export interface ThreeWayRankedOption {
+  id: 'a' | 'b' | 'c';
+  name: string;
+  totalCost: number;
+  perMonth: number | null;
+  rank: 1 | 2 | 3;
+}
+
+export interface ThreeWayMetrics {
+  ranked: ThreeWayRankedOption[];
+  winner: 'a' | 'b' | 'c' | 'tie';
+  winnerName: string;
+  savingsVsSecond: number;
+  savingsVsWorst: number;
+  headlineMessage: string;
+}
+
+export interface BuyRentLeaseInput {
+  ownershipYears: number;
+  buyPrice: number;
+  buyMonthlyUpkeep: number;
+  buyResaleValue: number;
+  rentDeposit: number;
+  rentMonthlyFee: number;
+  leaseDownPayment: number;
+  leaseMonthlyPayment: number;
+  leaseEndFee: number;
+}
+
+export interface RepairVsReplaceInput {
+  repairCost: number;
+  currentItemResaleNow: number;
+  expectedRemainingMonthsAfterRepair: number;
+  monthlyUpkeepCurrent: number;
+  newItemPrice: number;
+  newItemLifespanMonths: number;
+  newItemMonthlyUpkeep: number;
+  newItemResaleAtEnd: number;
+  horizonMonths: number;
+}
+
+export interface RepairVsReplaceMetrics {
+  repairTotalCost: number;
+  replaceTotalCost: number;
+  repairMonthlyCost: number | null;
+  replaceMonthlyCost: number | null;
+  winner: 'repair' | 'replace' | 'tie';
+  savings: number;
+  breakEvenMonths: number | null;
+  headlineMessage: string;
+}
+
+export interface BillOptimizerInput {
+  currentMonthlyBill: number;
+  newMonthlyBill: number;
+  switchingFee: number;
+  earlyTerminationFee: number;
+  contractMonths: number;
+  annualRateIncreasePct: number;
+}
+
+export interface BillOptimizerMetrics {
+  currentTotal: number;
+  optimizedTotal: number;
+  netSavings: number;
+  monthlySavings: number;
+  annualizedSavings: number;
+  breakEvenMonths: number | null;
+  worthSwitching: boolean;
+  headlineMessage: string;
+}
+
+export interface EducationRoiInput {
+  tuitionAndFees: number;
+  booksAndSupplies: number;
+  programMonths: number;
+  foregoneMonthlyIncome: number;
+  expectedMonthlySalaryIncrease: number;
+  evaluationYears: number;
+  annualRaisePct: number;
+}
+
+export interface EducationRoiMetrics {
+  directCost: number;
+  opportunityCost: number;
+  totalInvestment: number;
+  grossEarningsGain: number;
+  netRoiAmount: number;
+  roiPercent: number | null;
+  paybackMonths: number | null;
+  headlineMessage: string;
+}

@@ -5,10 +5,14 @@ export type TemplateId =
   | 'appliance'
   | 'subscription'
   | 'car'
+  | 'bill-optimizer'
+  | 'education-roi'
   | 'compare-product'
   | 'compare-subscription'
   | 'job'
-  | 'rent-vs-buy';
+  | 'rent-vs-buy'
+  | 'repair-vs-replace'
+  | 'buy-rent-lease';
 
 export type NumericMap = Record<string, number>;
 

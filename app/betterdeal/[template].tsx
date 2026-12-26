@@ -24,6 +24,8 @@ import {
   compareJobs,
   compareRentVsBuy,
   compareSubscriptionPlans,
+  evaluateRepairVsReplace,
+  evaluateThreeWayBuyRentLease,
   formatMoney,
 } from '@/src/engine';
 import { en } from '@/src/i18n/en';
@@ -38,6 +40,8 @@ const ROUTE_TO_TEMPLATE: Record<string, TemplateId> = {
   subscription: 'compare-subscription',
   job: 'job',
   'rent-vs-buy': 'rent-vs-buy',
+  'repair-vs-replace': 'repair-vs-replace',
+  'buy-rent-lease': 'buy-rent-lease',
 };
 
 function computeBetterDealPreview(
@@ -85,6 +89,55 @@ function computeBetterDealPreview(
         primaryValue: formatMoney(res.value.differenceTotal, currency, locale),
         secondaryText: res.value.headlineMessage,
         winnerLabel,
+        warnings: res.warnings,
+      };
+    }
+
+    if (templateId === 'repair-vs-replace') {
+      const res = evaluateRepairVsReplace({
+        repairCost: a.repairCost ?? 0,
+        currentItemResaleNow: a.currentItemResaleNow ?? 0,
+        expectedRemainingMonthsAfterRepair:
+          a.expectedRemainingMonthsAfterRepair ?? 18,
+        monthlyUpkeepCurrent: a.monthlyUpkeepCurrent ?? 0,
+        newItemPrice: a.newItemPrice ?? 0,
+        newItemLifespanMonths: a.newItemLifespanMonths ?? 60,
+        newItemMonthlyUpkeep: a.newItemMonthlyUpkeep ?? 0,
+        newItemResaleAtEnd: a.newItemResaleAtEnd ?? 0,
+        horizonMonths: a.horizonMonths ?? 24,
+      });
+      const winnerLabel =
+        res.value.winner === 'repair'
+          ? 'Repair wins'
+          : res.value.winner === 'replace'
+            ? 'Replace wins'
+            : 'Tie';
+      return {
+        primaryLabel: 'Net savings',
+        primaryValue: formatMoney(res.value.savings, currency, locale),
+        secondaryText: res.value.headlineMessage,
+        winnerLabel,
+        warnings: res.warnings,
+      };
+    }
+
+    if (templateId === 'buy-rent-lease') {
+      const res = evaluateThreeWayBuyRentLease({
+        ownershipYears: a.ownershipYears ?? 3,
+        buyPrice: a.buyPrice ?? 0,
+        buyMonthlyUpkeep: a.buyMonthlyUpkeep ?? 0,
+        buyResaleValue: a.buyResaleValue ?? 0,
+        rentDeposit: a.rentDeposit ?? 0,
+        rentMonthlyFee: a.rentMonthlyFee ?? 0,
+        leaseDownPayment: a.leaseDownPayment ?? 0,
+        leaseMonthlyPayment: a.leaseMonthlyPayment ?? 0,
+        leaseEndFee: a.leaseEndFee ?? 0,
+      });
+      return {
+        primaryLabel: '3-Way Winner',
+        primaryValue: res.value.winnerName,
+        secondaryText: res.value.headlineMessage,
+        winnerLabel: `${res.value.winnerName} #1`,
         warnings: res.warnings,
       };
     }
@@ -235,7 +288,10 @@ export default function BetterDealTemplateScreen() {
   const templateDef = templateId ? TEMPLATES[templateId] : undefined;
 
   const isSinglePlanCompare =
-    templateId === 'compare-subscription' || templateId === 'rent-vs-buy';
+    templateId === 'compare-subscription' ||
+    templateId === 'rent-vs-buy' ||
+    templateId === 'repair-vs-replace' ||
+    templateId === 'buy-rent-lease';
 
   useEffect(() => {
     if (!templateDef) return;

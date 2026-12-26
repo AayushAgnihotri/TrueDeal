@@ -71,6 +71,26 @@ export const en = {
       description: 'Rent hikes vs mortgage, taxes, appreciation & equity.',
       example: 'Shows net cost & break-even month',
     },
+    billOptimizer: {
+      title: 'Monthly Bill Optimizer',
+      description: 'Compare your current bill against a lower plan + switching fees.',
+      example: 'Finds break-even month to recover exit fees',
+    },
+    educationRoi: {
+      title: 'Education & Course ROI',
+      description: 'Tuition, foregone income & projected salary gain over time.',
+      example: 'Calculates payback month & net ROI %',
+    },
+    repairVsReplace: {
+      title: 'Repair vs Replace',
+      description: 'Weigh repair bill & remaining life against a brand-new item.',
+      example: 'Compares total cost over your target horizon',
+    },
+    buyRentLease: {
+      title: 'Buy vs Rent vs Lease',
+      description: 'Three-way comparison ranking ownership, renting, and leasing.',
+      example: 'Ranks all 3 options by net total cost',
+    },
   },
   form: {
     placeholderNotice: 'Template form & live calculation bar will be wired in Phases 2–4.',

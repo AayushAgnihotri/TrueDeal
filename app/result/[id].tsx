@@ -37,7 +37,11 @@ import {
   compareJobs,
   compareRentVsBuy,
   compareSubscriptionPlans,
+  evaluateBillOptimizer,
   evaluateCostScenarios,
+  evaluateEducationRoi,
+  evaluateRepairVsReplace,
+  evaluateThreeWayBuyRentLease,
   formatMoney,
   rankInputSensitivity,
 } from '@/src/engine';
@@ -68,7 +72,8 @@ function useComputedResult(
         draft.templateId === 'appliance' ||
         draft.templateId === 'car' ||
         draft.templateId === 'rent-vs-buy' ||
-        draft.templateId === 'compare-product'
+        draft.templateId === 'compare-product' ||
+        draft.templateId === 'buy-rent-lease'
       ) {
         a.ownershipYears = sensitivityOverride;
         if (b) b.ownershipYears = sensitivityOverride;
@@ -76,6 +81,12 @@ function useComputedResult(
         a.durationMonths = sensitivityOverride;
       } else if (draft.templateId === 'compare-subscription') {
         a.months = sensitivityOverride;
+      } else if (draft.templateId === 'bill-optimizer') {
+        a.contractMonths = sensitivityOverride;
+      } else if (draft.templateId === 'education-roi') {
+        a.evaluationYears = sensitivityOverride;
+      } else if (draft.templateId === 'repair-vs-replace') {
+        a.horizonMonths = sensitivityOverride;
       } else if (draft.templateId === 'job') {
         timeRate = sensitivityOverride;
       }
@@ -461,6 +472,282 @@ function useComputedResult(
           max: 36,
           step: 1,
           suffix: 'mo',
+        },
+      };
+    }
+
+    if (draft.templateId === 'bill-optimizer') {
+      const months = Math.max(1, Math.round(a.contractMonths ?? 24));
+      const res = evaluateBillOptimizer({
+        currentMonthlyBill: a.currentMonthlyBill ?? 0,
+        newMonthlyBill: a.newMonthlyBill ?? 0,
+        switchingFee: a.switchingFee ?? 0,
+        earlyTerminationFee: a.earlyTerminationFee ?? 0,
+        contractMonths: months,
+        annualRateIncreasePct: a.annualRateIncreasePct ?? 0,
+      });
+      return {
+        kind: 'truecost' as const,
+        heroLabel: res.value.worthSwitching
+          ? 'Net Savings'
+          : 'Net Extra Cost',
+        heroValue: formatMoney(
+          Math.abs(res.value.netSavings),
+          currency,
+          locale,
+        ),
+        stats: [
+          {
+            label: 'Monthly Savings',
+            value: formatMoney(res.value.monthlySavings, currency, locale),
+          },
+          {
+            label: 'Break-even',
+            value:
+              res.value.breakEvenMonths !== null
+                ? `${res.value.breakEvenMonths} mo`
+                : 'Never',
+          },
+          {
+            label: 'Optimized Total',
+            value: formatMoney(res.value.optimizedTotal, currency, locale),
+          },
+        ],
+        donutSlices: res.breakdown
+          .filter((item) => !item.isDeduction && item.amount > 0)
+          .map((item) => ({
+            label: item.label,
+            value: item.amount,
+            formattedValue: formatMoney(item.amount, currency, locale),
+          })),
+        centerLabel: 'New Total',
+        centerValue: formatMoney(res.value.optimizedTotal, currency, locale),
+        insightTitle: 'Switch Analysis',
+        insightMessage: res.value.headlineMessage,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Evaluation horizon',
+          value: months,
+          min: 3,
+          max: 60,
+          step: 3,
+          suffix: 'mo',
+        },
+      };
+    }
+
+    if (draft.templateId === 'education-roi') {
+      const years = Math.max(1, Math.round(a.evaluationYears ?? 5));
+      const res = evaluateEducationRoi({
+        tuitionAndFees: a.tuitionAndFees ?? 0,
+        booksAndSupplies: a.booksAndSupplies ?? 0,
+        programMonths: a.programMonths ?? 6,
+        foregoneMonthlyIncome: a.foregoneMonthlyIncome ?? 0,
+        expectedMonthlySalaryIncrease:
+          a.expectedMonthlySalaryIncrease ?? 0,
+        evaluationYears: years,
+        annualRaisePct: a.annualRaisePct ?? 3,
+      });
+      return {
+        kind: 'truecost' as const,
+        heroLabel: 'Net Education ROI',
+        heroValue: formatMoney(res.value.netRoiAmount, currency, locale),
+        stats: [
+          {
+            label: 'ROI %',
+            value:
+              res.value.roiPercent !== null ? `${res.value.roiPercent}%` : '—',
+          },
+          {
+            label: 'Payback',
+            value:
+              res.value.paybackMonths !== null
+                ? `${res.value.paybackMonths} mo`
+                : 'Never',
+          },
+          {
+            label: 'Total Invested',
+            value: formatMoney(res.value.totalInvestment, currency, locale),
+          },
+        ],
+        donutSlices: res.breakdown
+          .filter((item) => !item.isDeduction && item.amount > 0)
+          .map((item) => ({
+            label: item.label,
+            value: item.amount,
+            formattedValue: formatMoney(item.amount, currency, locale),
+          })),
+        centerLabel: 'Invested',
+        centerValue: formatMoney(res.value.totalInvestment, currency, locale),
+        insightTitle: 'Payback & Return',
+        insightMessage: res.value.headlineMessage,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Evaluation horizon',
+          value: years,
+          min: 1,
+          max: 20,
+          step: 1,
+          suffix: 'yrs',
+        },
+      };
+    }
+
+    if (draft.templateId === 'repair-vs-replace') {
+      const horizon = Math.max(1, Math.round(a.horizonMonths ?? 24));
+      const res = evaluateRepairVsReplace({
+        repairCost: a.repairCost ?? 0,
+        currentItemResaleNow: a.currentItemResaleNow ?? 0,
+        expectedRemainingMonthsAfterRepair:
+          a.expectedRemainingMonthsAfterRepair ?? 18,
+        monthlyUpkeepCurrent: a.monthlyUpkeepCurrent ?? 0,
+        newItemPrice: a.newItemPrice ?? 0,
+        newItemLifespanMonths: a.newItemLifespanMonths ?? 60,
+        newItemMonthlyUpkeep: a.newItemMonthlyUpkeep ?? 0,
+        newItemResaleAtEnd: a.newItemResaleAtEnd ?? 0,
+        horizonMonths: horizon,
+      });
+      const winner: 'a' | 'b' | 'tie' =
+        res.value.winner === 'repair'
+          ? 'a'
+          : res.value.winner === 'replace'
+            ? 'b'
+            : 'tie';
+      return {
+        kind: 'compare' as const,
+        heroLabel:
+          winner === 'a'
+            ? 'Repair Wins'
+            : winner === 'b'
+              ? 'Replace Wins'
+              : 'Tie',
+        heroValue: formatMoney(res.value.savings, currency, locale),
+        stats: [
+          {
+            label: 'Repair Total',
+            value: formatMoney(res.value.repairTotalCost, currency, locale),
+          },
+          {
+            label: 'Replace Total',
+            value: formatMoney(res.value.replaceTotalCost, currency, locale),
+          },
+          {
+            label: 'Break-even',
+            value:
+              res.value.breakEvenMonths !== null
+                ? `${res.value.breakEvenMonths} mo`
+                : '—',
+          },
+        ],
+        barA: {
+          label: 'Repair',
+          value: res.value.repairTotalCost,
+          formatted: formatMoney(res.value.repairTotalCost, currency, locale),
+        },
+        barB: {
+          label: 'Replace',
+          value: res.value.replaceTotalCost,
+          formatted: formatMoney(res.value.replaceTotalCost, currency, locale),
+        },
+        winner,
+        seriesA: buildCumulativeCostSeries(
+          a.repairCost ?? 0,
+          a.monthlyUpkeepCurrent ?? 0,
+          horizon,
+          0,
+        ),
+        seriesB: buildCumulativeCostSeries(
+          Math.max(0, (a.newItemPrice ?? 0) - (a.currentItemResaleNow ?? 0)),
+          a.newItemMonthlyUpkeep ?? 0,
+          horizon,
+          a.newItemResaleAtEnd ?? 0,
+        ),
+        crossoverMonth: res.value.breakEvenMonths,
+        insightTitle: 'Repair vs Replace',
+        insightMessage: res.value.headlineMessage,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Comparison horizon',
+          value: horizon,
+          min: 6,
+          max: 60,
+          step: 6,
+          suffix: 'mo',
+        },
+      };
+    }
+
+    if (draft.templateId === 'buy-rent-lease') {
+      const years = a.ownershipYears ?? 3;
+      const months = Math.max(1, Math.round(years * 12));
+      const res = evaluateThreeWayBuyRentLease({
+        ownershipYears: years,
+        buyPrice: a.buyPrice ?? 0,
+        buyMonthlyUpkeep: a.buyMonthlyUpkeep ?? 0,
+        buyResaleValue: a.buyResaleValue ?? 0,
+        rentDeposit: a.rentDeposit ?? 0,
+        rentMonthlyFee: a.rentMonthlyFee ?? 0,
+        leaseDownPayment: a.leaseDownPayment ?? 0,
+        leaseMonthlyPayment: a.leaseMonthlyPayment ?? 0,
+        leaseEndFee: a.leaseEndFee ?? 0,
+      });
+      const first = res.value.ranked[0];
+      const second = res.value.ranked[1];
+      const third = res.value.ranked[2];
+      const winner: 'a' | 'b' | 'tie' =
+        res.value.winner === 'a' ? 'a' : res.value.winner === 'b' ? 'b' : 'tie';
+      return {
+        kind: 'compare' as const,
+        heroLabel: `#1: ${res.value.winnerName}`,
+        heroValue: formatMoney(first.totalCost, currency, locale),
+        stats: [
+          {
+            label: `#1 ${first.name}`,
+            value: formatMoney(first.totalCost, currency, locale),
+          },
+          {
+            label: `#2 ${second.name}`,
+            value: formatMoney(second.totalCost, currency, locale),
+          },
+          {
+            label: `#3 ${third.name}`,
+            value: formatMoney(third.totalCost, currency, locale),
+          },
+        ],
+        barA: {
+          label: first.name,
+          value: first.totalCost,
+          formatted: formatMoney(first.totalCost, currency, locale),
+        },
+        barB: {
+          label: second.name,
+          value: second.totalCost,
+          formatted: formatMoney(second.totalCost, currency, locale),
+        },
+        winner,
+        seriesA: buildCumulativeCostSeries(
+          a.buyPrice ?? 0,
+          a.buyMonthlyUpkeep ?? 0,
+          months,
+          a.buyResaleValue ?? 0,
+        ),
+        seriesB: buildCumulativeCostSeries(
+          0,
+          a.rentMonthlyFee ?? 0,
+          months,
+          0,
+        ),
+        crossoverMonth: null,
+        insightTitle: '3-Way Ranking',
+        insightMessage: res.value.headlineMessage,
+        breakdown: res.breakdown,
+        sensitivity: {
+          label: 'Horizon',
+          value: years,
+          min: 1,
+          max: 15,
+          step: 1,
+          suffix: 'yrs',
         },
       };
     }

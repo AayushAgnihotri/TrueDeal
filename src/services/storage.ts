@@ -176,10 +176,14 @@ const templateIdSchema = z.enum([
   'appliance',
   'subscription',
   'car',
+  'bill-optimizer',
+  'education-roi',
   'compare-product',
   'compare-subscription',
   'job',
   'rent-vs-buy',
+  'repair-vs-replace',
+  'buy-rent-lease',
 ]);
 
 const numericMapSchema = z.record(z.string(), z.number().finite());

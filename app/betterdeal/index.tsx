@@ -7,14 +7,28 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Briefcase, Home, Scale, ShoppingBag } from 'lucide-react-native';
+import {
+  ArrowRight,
+  Briefcase,
+  Home,
+  Layers,
+  Scale,
+  ShoppingBag,
+  Wrench,
+} from 'lucide-react-native';
 import { Button, Card, Pill, Screen, SectionHeader } from '@/src/components';
 import { en } from '@/src/i18n/en';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
 interface BetterDealModel {
-  id: 'product' | 'subscription' | 'job' | 'rent-vs-buy';
+  id:
+    | 'product'
+    | 'subscription'
+    | 'job'
+    | 'rent-vs-buy'
+    | 'repair-vs-replace'
+    | 'buy-rent-lease';
   num: string;
   title: string;
   description: string;
@@ -69,6 +83,28 @@ const BETTERDEAL_MODELS: BetterDealModel[] = [
     sideB: 'Mortgage + upkeep − home equity',
     flipMetric: 'Net cost break-even month',
     tiltDeg: '4deg',
+  },
+  {
+    id: 'repair-vs-replace',
+    num: '05',
+    title: en.templates.repairVsReplace.title,
+    description: en.templates.repairVsReplace.description,
+    icon: Wrench,
+    sideA: 'Repair bill + upkeep + gap risk',
+    sideB: 'New price − trade-in − life left',
+    flipMetric: 'Net cost over target horizon',
+    tiltDeg: '-3deg',
+  },
+  {
+    id: 'buy-rent-lease',
+    num: '06',
+    title: en.templates.buyRentLease.title,
+    description: en.templates.buyRentLease.description,
+    icon: Layers,
+    sideA: 'Buy (upfront − resale)',
+    sideB: 'Rent vs Lease (3-way rank)',
+    flipMetric: '1st / 2nd / 3rd net cost rank',
+    tiltDeg: '3deg',
   },
 ];
 

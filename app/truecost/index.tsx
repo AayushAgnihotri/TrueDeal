@@ -7,14 +7,29 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Car, Laptop, Layers, Repeat, Zap } from 'lucide-react-native';
+import {
+  ArrowRight,
+  Car,
+  GraduationCap,
+  Laptop,
+  Layers,
+  Receipt,
+  Repeat,
+  Zap,
+} from 'lucide-react-native';
 import { Button, Card, Pill, Screen, SectionHeader } from '@/src/components';
 import { en } from '@/src/i18n/en';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
 interface TrueCostModel {
-  id: 'device' | 'appliance' | 'subscription' | 'car';
+  id:
+    | 'device'
+    | 'appliance'
+    | 'subscription'
+    | 'car'
+    | 'bill-optimizer'
+    | 'education-roi';
   num: string;
   title: string;
   description: string;
@@ -133,6 +148,60 @@ const TRUECOST_MODELS: TrueCostModel[] = [
         detail: 'Servicing, tires, registration',
         weightPct: 40,
         tone: 'metallic',
+      },
+    ],
+  },
+  {
+    id: 'bill-optimizer',
+    num: '05',
+    title: en.templates.billOptimizer.title,
+    description: en.templates.billOptimizer.description,
+    icon: Receipt,
+    layers: [
+      {
+        label: 'Current Plan Trajectory',
+        detail: 'Monthly bill + annual rate hikes',
+        weightPct: 100,
+        tone: 'primary',
+      },
+      {
+        label: 'New Plan Savings',
+        detail: 'Lower recurring monthly spend',
+        weightPct: 62,
+        tone: 'deduction',
+      },
+      {
+        label: 'Exit & Setup Fees',
+        detail: 'Early termination & switching cost',
+        weightPct: 28,
+        tone: 'accent',
+      },
+    ],
+  },
+  {
+    id: 'education-roi',
+    num: '06',
+    title: en.templates.educationRoi.title,
+    description: en.templates.educationRoi.description,
+    icon: GraduationCap,
+    layers: [
+      {
+        label: 'Tuition & Supplies',
+        detail: 'Direct program and exam fees',
+        weightPct: 84,
+        tone: 'primary',
+      },
+      {
+        label: 'Foregone Income',
+        detail: 'Opportunity cost during study',
+        weightPct: 54,
+        tone: 'accent',
+      },
+      {
+        label: 'Projected Salary Gain',
+        detail: 'Cumulative boost over horizon',
+        weightPct: 100,
+        tone: 'deduction',
       },
     ],
   },
