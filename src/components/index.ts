@@ -29,3 +29,4 @@ export * from './StudioMatrix';
 export * from './TemplateForm';
 export * from './Tooltip';
 export * from './TopNav';
+export * from './TwinTimelineChart';

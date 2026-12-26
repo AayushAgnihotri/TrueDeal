@@ -45,6 +45,7 @@ import {
   createBlankAlternative,
   useStudioStore,
 } from '@/src/store/studioStore';
+import { useTwinStore } from '@/src/store/twinStore';
 import { radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
@@ -137,6 +138,7 @@ export default function DecisionWorkspaceScreen() {
     toggleArchiveWorkspace,
     updateStudioFollowUp,
   } = useStudioStore();
+  const { createOrOpenFromStudio } = useTwinStore();
 
   const workspace = workspaces.find((w) => w.id === id);
   const [activeTab, setActiveTab] = useState<StudioTab>('setup');
@@ -996,6 +998,13 @@ export default function DecisionWorkspaceScreen() {
               {briefText}
             </Text>
             <View style={styles.briefActions}>
+              <Button
+                label="Launch Decision Twin"
+                onPress={() => {
+                  const sim = createOrOpenFromStudio(workspace);
+                  router.push(`/twin/${sim.id}` as never);
+                }}
+              />
               <Button
                 label="Share / Copy Brief"
                 onPress={handleShareBrief}
