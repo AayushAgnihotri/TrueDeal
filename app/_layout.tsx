@@ -21,6 +21,7 @@ import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
+import { useStudioStore } from '@/src/store/studioStore';
 import { ThemeProvider } from '@/src/theme/ThemeProvider';
 import { useTheme } from '@/src/theme/useTheme';
 
@@ -42,12 +43,14 @@ export default function RootLayout() {
 
   const hydrateSettings = useSettingsStore((s) => s.hydrate);
   const hydrateHistory = useHistoryStore((s) => s.hydrate);
+  const hydrateStudio = useStudioStore((s) => s.hydrate);
   const persistedTheme = useSettingsStore((s) => s.theme);
 
   useEffect(() => {
     void hydrateSettings();
     void hydrateHistory();
-  }, [hydrateSettings, hydrateHistory]);
+    void hydrateStudio();
+  }, [hydrateSettings, hydrateHistory, hydrateStudio]);
 
   useEffect(() => {
     if (loaded || error) {
@@ -131,6 +134,8 @@ function RootLayoutNav() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="discover" options={{ title: 'Decision Scanner' }} />
+        <Stack.Screen name="studio/index" options={{ title: 'Decision Studio' }} />
+        <Stack.Screen name="studio/[id]" options={{ title: 'Decision Workspace' }} />
         <Stack.Screen name="plus" options={{ title: 'TrueDeal Plus' }} />
         <Stack.Screen name="truecost/index" options={{ title: 'TrueCost' }} />
         <Stack.Screen
