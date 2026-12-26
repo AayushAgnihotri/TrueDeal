@@ -8,13 +8,13 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MarketingHeader } from '@/src/components/marketing/MarketingHeader';
-import { ConnectedStorySection } from '@/src/components/marketing/sections/ConnectedStorySection';
 import { FinalCtaSection } from '@/src/components/marketing/sections/FinalCtaSection';
 import { HeroSection } from '@/src/components/marketing/sections/HeroSection';
-import { InstrumentsSection } from '@/src/components/marketing/sections/InstrumentsSection';
-import { LifecycleSection } from '@/src/components/marketing/sections/LifecycleSection';
 import { MarketingFooter } from '@/src/components/marketing/sections/MarketingFooter';
 import { ProblemSection } from '@/src/components/marketing/sections/ProblemSection';
+import { TrueCityStory } from '@/src/components/marketing/sections/TrueCityStory';
+import { TrueExploreLedger } from '@/src/components/marketing/sections/TrueExploreLedger';
+import { TrueLifecycle } from '@/src/components/marketing/sections/TrueLifecycle';
 import { TrustSection } from '@/src/components/marketing/sections/TrustSection';
 import { useAuthStore } from '@/src/store/authStore';
 
@@ -68,10 +68,14 @@ export default function PublicLandingPage() {
           onGetStarted={handleGetStarted}
           onExploreGuest={handleExploreGuest}
         />
+        <View style={styles.inkToPaper} />
         <ProblemSection />
-        <InstrumentsSection onOpenRoute={handleOpenRoute} />
-        <LifecycleSection />
-        <ConnectedStorySection />
+        <View style={styles.paperToInk} />
+        <TrueExploreLedger onOpenRoute={handleOpenRoute} />
+        <View style={styles.inkToPaper} />
+        <TrueLifecycle />
+        <View style={styles.paperToInk} />
+        <TrueCityStory />
         <TrustSection />
         <FinalCtaSection
           onGetStarted={handleGetStarted}
@@ -93,5 +97,13 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+  },
+  inkToPaper: {
+    height: 18,
+    backgroundColor: '#181812',
+  },
+  paperToInk: {
+    height: 18,
+    backgroundColor: '#2B2B1E',
   },
 });

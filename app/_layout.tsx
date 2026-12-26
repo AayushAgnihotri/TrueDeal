@@ -189,7 +189,7 @@ function RootLayoutNav() {
         <Stack.Screen name="(marketing)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="auth" options={{ title: 'Account & Sign In' }} />
+        <Stack.Screen name="auth" options={{ headerShown: false }} />
         <Stack.Screen name="migrate" options={{ title: 'Migrate Local Data' }} />
         <Stack.Screen name="sync" options={{ title: 'Sync & Conflicts' }} />
         <Stack.Screen name="discover" options={{ title: 'Decision Scanner' }} />

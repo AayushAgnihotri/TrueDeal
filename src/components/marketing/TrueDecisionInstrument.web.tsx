@@ -5,12 +5,10 @@ import { useReducedMotion } from '@/src/design-system';
 import {
   calculateDemoInstrument,
   DEFAULT_DEMO_CONFIG,
-} from '@/src/marketing/demoInstrument';
-import {
   HORIZON_CHIPS,
   TrueDecisionInstrumentProps,
   UPKEEP_CHIPS,
-} from './TrueDecisionInstrument';
+} from '@/src/marketing/demoInstrument';
 
 /**
  * Web 3D layered glass-plate Decision Instrument.

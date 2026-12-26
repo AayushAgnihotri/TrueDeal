@@ -5,14 +5,10 @@ import { useReducedMotion } from '@/src/design-system';
 import {
   calculateDemoInstrument,
   DEFAULT_DEMO_CONFIG,
+  HORIZON_CHIPS,
+  TrueDecisionInstrumentProps,
+  UPKEEP_CHIPS,
 } from '@/src/marketing/demoInstrument';
-
-export const HORIZON_CHIPS = [12, 24, 36, 48, 60] as const;
-export const UPKEEP_CHIPS = [1100, 1800, 2600] as const;
-
-export interface TrueDecisionInstrumentProps {
-  compact?: boolean;
-}
 
 /**
  * Native SVG fallback (and 2D fallback on WebGL-less environments) for the

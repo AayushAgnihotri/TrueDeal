@@ -30,6 +30,13 @@ export interface DemoInstrumentResult {
   maxCost: number;
 }
 
+export const HORIZON_CHIPS = [12, 24, 36, 48, 60] as const;
+export const UPKEEP_CHIPS = [1100, 1800, 2600] as const;
+
+export interface TrueDecisionInstrumentProps {
+  compact?: boolean;
+}
+
 export const DEFAULT_DEMO_CONFIG = {
   initialA: 38000,
   monthlyUpkeepA: 1800,
