@@ -18,6 +18,7 @@ export * from './LiveResultBar';
 export * from './MechanicalToggle';
 export * from './NumberField';
 export * from './Pill';
+export * from './RadarPriceChart';
 export * from './ResultHero';
 export * from './RotaryDial';
 export * from './ScenarioBandCard';
