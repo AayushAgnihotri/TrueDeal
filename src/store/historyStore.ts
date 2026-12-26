@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { emitDomainMutation } from '@/src/services/sync/mutationBus';
 import {
   DecisionFollowUp,
   ENGINE_VERSION,
@@ -58,6 +59,13 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     const next = [newItem, ...get().items];
     set({ items: next });
     void saveHistory(next);
+    emitDomainMutation({
+      recordKind: 'history',
+      localId: newItem.id,
+      title: newItem.title,
+      operation: 'CREATE',
+      payload: newItem,
+    });
     return newItem;
   },
   renameItem: (id, newTitle) => {
@@ -69,6 +77,16 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     );
     set({ items: next });
     void saveHistory(next);
+    const changed = next.find((i) => i.id === id);
+    if (changed) {
+      emitDomainMutation({
+        recordKind: 'history',
+        localId: changed.id,
+        title: changed.title,
+        operation: 'UPDATE',
+        payload: changed,
+      });
+    }
   },
   togglePin: (id) => {
     const next = get().items.map((item) =>
@@ -76,6 +94,16 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     );
     set({ items: next });
     void saveHistory(next);
+    const changed = next.find((i) => i.id === id);
+    if (changed) {
+      emitDomainMutation({
+        recordKind: 'history',
+        localId: changed.id,
+        title: changed.title,
+        operation: 'UPDATE',
+        payload: changed,
+      });
+    }
   },
   updateFollowUp: (id, followUp) => {
     const now = new Date().toISOString();
@@ -90,6 +118,16 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     );
     set({ items: next });
     void saveHistory(next);
+    const changed = next.find((i) => i.id === id);
+    if (changed) {
+      emitDomainMutation({
+        recordKind: 'history',
+        localId: changed.id,
+        title: changed.title,
+        operation: 'UPDATE',
+        payload: changed,
+      });
+    }
   },
   duplicateItem: (id) => {
     const found = get().items.find((item) => item.id === id);
@@ -105,12 +143,29 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
     const next = [copy, ...get().items];
     set({ items: next });
     void saveHistory(next);
+    emitDomainMutation({
+      recordKind: 'history',
+      localId: copy.id,
+      title: copy.title,
+      operation: 'CREATE',
+      payload: copy,
+    });
     return copy;
   },
   deleteItem: (id) => {
+    const found = get().items.find((item) => item.id === id);
     const next = get().items.filter((item) => item.id !== id);
     set({ items: next });
     void saveHistory(next);
+    if (found) {
+      emitDomainMutation({
+        recordKind: 'history',
+        localId: found.id,
+        title: found.title,
+        operation: 'DELETE',
+        payload: found,
+      });
+    }
   },
   clearAll: () => {
     set({ items: [] });

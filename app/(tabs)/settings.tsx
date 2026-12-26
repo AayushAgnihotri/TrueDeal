@@ -16,6 +16,7 @@ import { Download, FileUp, Upload } from 'lucide-react-native';
 import {
   Button,
   Card,
+  MechanicalToggle,
   Pill,
   Screen,
   SectionHeader,
@@ -28,6 +29,7 @@ import {
   exportHistoryJson,
   parseImportedHistoryJson,
 } from '@/src/services/storage';
+import { useSyncStore } from '@/src/services/sync';
 import { useAuthStore } from '@/src/store/authStore';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { usePersonalContextStore } from '@/src/store/personalContextStore';
@@ -69,6 +71,21 @@ export default function SettingsScreen() {
     saveProfile,
     signOut,
   } = useAuthStore();
+  const {
+    online: syncOnline,
+    rolloutEnabled: syncRolloutEnabled,
+    autoSyncPaused,
+    isSynchronizing,
+    statusLabel: syncStatusLabel,
+    lastSyncedAt,
+    pendingCount: syncPendingCount,
+    failedCount: syncFailedCount,
+    conflictCount: syncConflictCount,
+    syncNow,
+    retryFailed,
+    toggleAutoSync,
+    setRolloutEnabled,
+  } = useSyncStore();
   const [profileName, setProfileName] = useState(
     authProfile?.display_name ?? '',
   );
@@ -388,6 +405,68 @@ export default function SettingsScreen() {
               />
             </>
           )}
+        </Card>
+
+        <Card style={styles.card}>
+          <View style={styles.row}>
+            <Text
+              style={[
+                styles.cardTitle,
+                { color: colors.text, fontFamily: typography.fonts.semibold },
+              ]}
+            >
+              Cloud Synchronization
+            </Text>
+            <Pill
+              label={`${syncStatusLabel.replace('_', ' ').toUpperCase()} · ${syncOnline ? 'ONLINE' : 'OFFLINE'}`}
+              tone={
+                syncConflictCount > 0 || syncFailedCount > 0
+                  ? 'accent'
+                  : 'neutral'
+              }
+            />
+          </View>
+          <Text style={[styles.body, { color: colors.textMuted }]}>
+            Last sync:{' '}
+            {lastSyncedAt
+              ? lastSyncedAt.slice(0, 19).replace('T', ' ')
+              : 'Never'}{' '}
+            · Pending: {syncPendingCount} · Conflicts: {syncConflictCount} ·
+            Failed: {syncFailedCount}
+          </Text>
+          <MechanicalToggle
+            label="Enable Cloud Sync (Rollout Gate)"
+            value={syncRolloutEnabled}
+            onChange={(v) => void setRolloutEnabled(v)}
+            onLabel="ON"
+            offLabel="OFF"
+          />
+          <MechanicalToggle
+            label="Pause Automatic Sync"
+            value={autoSyncPaused}
+            onChange={() => void toggleAutoSync()}
+            onLabel="PAUSED"
+            offLabel="AUTO"
+          />
+          <View style={styles.row}>
+            <Button
+              label={isSynchronizing ? 'Syncing...' : 'Sync Now'}
+              disabled={isSynchronizing || authMode !== 'authenticated'}
+              onPress={() => void syncNow()}
+            />
+            <Button
+              label="Conflicts & Activity"
+              variant="secondary"
+              onPress={() => router.push('/sync' as never)}
+            />
+          </View>
+          {syncFailedCount > 0 ? (
+            <Button
+              label={`Retry Failed (${syncFailedCount})`}
+              variant="secondary"
+              onPress={() => void retryFailed()}
+            />
+          ) : null}
         </Card>
 
         <Card style={styles.card}>

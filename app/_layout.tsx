@@ -16,9 +16,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ArrowLeft } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { Platform, Pressable, Text } from 'react-native';
+import { AppState, Platform, Pressable, Text } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useSyncStore } from '@/src/services/sync';
 import { useAuthStore } from '@/src/store/authStore';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { useLifeMapStore } from '@/src/store/lifeMapStore';
@@ -54,7 +55,37 @@ export default function RootLayout() {
   const hydrateLifeMap = useLifeMapStore((s) => s.hydrate);
   const hydrateRadar = useRadarStore((s) => s.hydrate);
   const hydrateContext = usePersonalContextStore((s) => s.hydrate);
+  const authUserId = useAuthStore((s) => s.user?.id ?? null);
+  const onAccountChanged = useSyncStore((s) => s.onAccountChanged);
+  const syncNow = useSyncStore((s) => s.syncNow);
+  const setOnline = useSyncStore((s) => s.setOnline);
   const persistedTheme = useSettingsStore((s) => s.theme);
+
+  useEffect(() => {
+    void onAccountChanged(authUserId);
+  }, [authUserId, onAccountChanged]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void syncNow();
+      }
+    });
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const handleOnline = () => setOnline(true);
+      const handleOffline = () => setOnline(false);
+      window.addEventListener('online', handleOnline);
+      window.addEventListener('offline', handleOffline);
+      return () => {
+        sub.remove();
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+      };
+    }
+    return () => {
+      sub.remove();
+    };
+  }, [syncNow, setOnline]);
 
   useEffect(() => {
     void hydrateAuth();
@@ -159,6 +190,7 @@ function RootLayoutNav() {
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="auth" options={{ title: 'Account & Sign In' }} />
         <Stack.Screen name="migrate" options={{ title: 'Migrate Local Data' }} />
+        <Stack.Screen name="sync" options={{ title: 'Sync & Conflicts' }} />
         <Stack.Screen name="discover" options={{ title: 'Decision Scanner' }} />
         <Stack.Screen name="studio/index" options={{ title: 'Decision Studio' }} />
         <Stack.Screen name="studio/[id]" options={{ title: 'Decision Workspace' }} />

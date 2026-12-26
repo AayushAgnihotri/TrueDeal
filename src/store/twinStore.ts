@@ -12,6 +12,7 @@ import {
   TwinHorizonYears,
   TwinSimulation,
 } from '@/src/engine/decisionTwin';
+import { emitDomainMutation } from '@/src/services/sync/mutationBus';
 import {
   loadTwinSimulations,
   saveTwinSimulations,
@@ -120,6 +121,13 @@ export const useTwinStore = create<TwinState>((set, get) => ({
     const next = [sim, ...get().simulations];
     set({ simulations: next });
     void saveTwinSimulations(next);
+    emitDomainMutation({
+      recordKind: 'twin',
+      localId: sim.id,
+      title: sim.title,
+      operation: 'CREATE',
+      payload: sim,
+    });
     return sim;
   },
   createOrOpenFromStudio: (workspace, personalContext) => {
@@ -131,6 +139,13 @@ export const useTwinStore = create<TwinState>((set, get) => ({
     const next = [sim, ...get().simulations];
     set({ simulations: next });
     void saveTwinSimulations(next);
+    emitDomainMutation({
+      recordKind: 'twin',
+      localId: sim.id,
+      title: sim.title,
+      operation: 'CREATE',
+      payload: sim,
+    });
     return sim;
   },
   upsertSimulation: (sim) => {
@@ -142,6 +157,13 @@ export const useTwinStore = create<TwinState>((set, get) => ({
       : [updated, ...get().simulations];
     set({ simulations: next });
     void saveTwinSimulations(next);
+    emitDomainMutation({
+      recordKind: 'twin',
+      localId: updated.id,
+      title: updated.title,
+      operation: exists ? 'UPDATE' : 'CREATE',
+      payload: updated,
+    });
   },
   duplicateSimulation: (id) => {
     const found = get().simulations.find((s) => s.id === id);
@@ -157,12 +179,29 @@ export const useTwinStore = create<TwinState>((set, get) => ({
     const next = [copy, ...get().simulations];
     set({ simulations: next });
     void saveTwinSimulations(next);
+    emitDomainMutation({
+      recordKind: 'twin',
+      localId: copy.id,
+      title: copy.title,
+      operation: 'CREATE',
+      payload: copy,
+    });
     return copy;
   },
   deleteSimulation: (id) => {
+    const found = get().simulations.find((s) => s.id === id);
     const next = get().simulations.filter((s) => s.id !== id);
     set({ simulations: next });
     void saveTwinSimulations(next);
+    if (found) {
+      emitDomainMutation({
+        recordKind: 'twin',
+        localId: found.id,
+        title: found.title,
+        operation: 'DELETE',
+        payload: found,
+      });
+    }
   },
   addEvent: (simId, event) => {
     const found = get().simulations.find((s) => s.id === simId);

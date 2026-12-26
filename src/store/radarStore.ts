@@ -12,6 +12,7 @@ import {
   RecurringExpenseItem,
   WatchlistItem,
 } from '@/src/engine/opportunityRadar';
+import { emitDomainMutation } from '@/src/services/sync/mutationBus';
 import {
   buildDefaultRadarState,
   loadRadarState,
@@ -32,6 +33,17 @@ function toSnapshot(state: RadarStoreState): RadarStateSnapshot {
     opportunities: state.opportunities,
     notificationPrefs: state.notificationPrefs,
   };
+}
+
+function persistAndNotify(snap: RadarStateSnapshot) {
+  void saveRadarState(snap);
+  emitDomainMutation({
+    recordKind: 'radar',
+    localId: 'radar-state',
+    title: 'Opportunity Radar',
+    operation: 'UPDATE',
+    payload: snap,
+  });
 }
 
 interface RadarStoreState extends RadarStateSnapshot {
@@ -109,7 +121,7 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
       );
     }
     set((s) => ({ watchlists: [item, ...s.watchlists] }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
     return item;
   },
   recordWatchlistPrice: (id, price, sourceLabel, confidence) => {
@@ -120,7 +132,7 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
           : w,
       ),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   toggleWatchlistPaused: (id) => {
     set((s) => ({
@@ -128,11 +140,11 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
         w.id === id ? { ...w, paused: !w.paused } : w,
       ),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   removeWatchlist: (id) => {
     set((s) => ({ watchlists: s.watchlists.filter((w) => w.id !== id) }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   addRecurringExpense: (input) => {
     const now = new Date().toISOString();
@@ -144,7 +156,7 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
       updatedAt: now,
     };
     set((s) => ({ recurringExpenses: [item, ...s.recurringExpenses] }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
     return item;
   },
   updateRecurringAmount: (id, newAmount) => {
@@ -161,7 +173,7 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
           : r,
       ),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   toggleRecurringPaused: (id) => {
     set((s) => ({
@@ -169,13 +181,13 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
         r.id === id ? { ...r, paused: !r.paused } : r,
       ),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   removeRecurringExpense: (id) => {
     set((s) => ({
       recurringExpenses: s.recurringExpenses.filter((r) => r.id !== id),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   addMonitoredDecision: (input) => {
     const now = new Date().toISOString();
@@ -188,7 +200,7 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
     set((s) => ({
       monitoredDecisions: [item, ...s.monitoredDecisions],
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
     return item;
   },
   updateDecisionActuals: (id, actuals) => {
@@ -204,7 +216,7 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
           : m,
       ),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   toggleMonitoredPaused: (id) => {
     set((s) => ({
@@ -212,13 +224,13 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
         m.id === id ? { ...m, paused: !m.paused } : m,
       ),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   removeMonitoredDecision: (id) => {
     set((s) => ({
       monitoredDecisions: s.monitoredDecisions.filter((m) => m.id !== id),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   updateOpportunityStatus: (id, status) => {
     set((s) => ({
@@ -226,19 +238,19 @@ export const useRadarStore = create<RadarStoreState>((set, get) => ({
         o.id === id ? { ...o, status } : o,
       ),
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   updateNotificationPrefs: (patch) => {
     set((s) => ({
       notificationPrefs: { ...s.notificationPrefs, ...patch },
     }));
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   refreshOpportunities: (sources, locale) => {
     const snap = toSnapshot(get());
     const nextOpps = detectAllOpportunities(snap, sources, locale);
     set({ opportunities: nextOpps });
-    void saveRadarState(toSnapshot(get()));
+    persistAndNotify(toSnapshot(get()));
   },
   importRadarJson: (raw) => {
     const parsed = parseImportedRadarJson(raw);

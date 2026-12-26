@@ -4,6 +4,7 @@ import {
   LifeMapDecisionEntry,
   LifeMapWorkspace,
 } from '@/src/engine/lifeMap';
+import { emitDomainMutation } from '@/src/services/sync/mutationBus';
 import {
   LIFEMAP_SCHEMA_VERSION,
   loadLifeMapWorkspaces,
@@ -74,6 +75,13 @@ export const useLifeMapStore = create<LifeMapState>((set, get) => ({
     const next = [ws, ...get().lifeMaps];
     set({ lifeMaps: next });
     void saveLifeMapWorkspaces(next);
+    emitDomainMutation({
+      recordKind: 'lifemap',
+      localId: ws.id,
+      title: ws.title,
+      operation: 'CREATE',
+      payload: ws,
+    });
     return ws;
   },
   upsertLifeMap: (ws) => {
@@ -85,6 +93,13 @@ export const useLifeMapStore = create<LifeMapState>((set, get) => ({
       : [updated, ...get().lifeMaps];
     set({ lifeMaps: next });
     void saveLifeMapWorkspaces(next);
+    emitDomainMutation({
+      recordKind: 'lifemap',
+      localId: updated.id,
+      title: updated.title,
+      operation: exists ? 'UPDATE' : 'CREATE',
+      payload: updated,
+    });
   },
   renameLifeMap: (id, title) => {
     const trimmed = title.trim();
@@ -107,12 +122,29 @@ export const useLifeMapStore = create<LifeMapState>((set, get) => ({
     const next = [copy, ...get().lifeMaps];
     set({ lifeMaps: next });
     void saveLifeMapWorkspaces(next);
+    emitDomainMutation({
+      recordKind: 'lifemap',
+      localId: copy.id,
+      title: copy.title,
+      operation: 'CREATE',
+      payload: copy,
+    });
     return copy;
   },
   deleteLifeMap: (id) => {
+    const found = get().lifeMaps.find((m) => m.id === id);
     const next = get().lifeMaps.filter((m) => m.id !== id);
     set({ lifeMaps: next });
     void saveLifeMapWorkspaces(next);
+    if (found) {
+      emitDomainMutation({
+        recordKind: 'lifemap',
+        localId: found.id,
+        title: found.title,
+        operation: 'DELETE',
+        payload: found,
+      });
+    }
   },
   addDecisionEntry: (lifeMapId, entry) => {
     const found = get().lifeMaps.find((m) => m.id === lifeMapId);

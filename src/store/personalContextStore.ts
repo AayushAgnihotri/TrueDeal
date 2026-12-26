@@ -4,6 +4,7 @@ import {
   PersonalContext,
   upsertContextAssumption,
 } from '@/src/engine/integration';
+import { emitDomainMutation } from '@/src/services/sync/mutationBus';
 import {
   loadPersonalContext,
   savePersonalContext,
@@ -95,11 +96,25 @@ export const usePersonalContextStore = create<PersonalContextState>(
       }
       set({ context: next });
       void savePersonalContext(next);
+      emitDomainMutation({
+        recordKind: 'context',
+        localId: 'personal-context',
+        title: 'Personal Context',
+        operation: 'UPDATE',
+        payload: next,
+      });
     },
     setAssumption: (params) => {
       const next = upsertContextAssumption(get().context, params);
       set({ context: next });
       void savePersonalContext(next);
+      emitDomainMutation({
+        recordKind: 'context',
+        localId: 'personal-context',
+        title: 'Personal Context',
+        operation: 'UPDATE',
+        payload: next,
+      });
     },
   }),
 );

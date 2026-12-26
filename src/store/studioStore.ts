@@ -6,6 +6,7 @@ import {
   StudioAlternative,
   StudioFollowUp,
 } from '@/src/engine/decisionStudio';
+import { emitDomainMutation } from '@/src/services/sync/mutationBus';
 import {
   loadStudioWorkspaces,
   saveStudioWorkspaces,
@@ -85,6 +86,13 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const next = [ws, ...get().workspaces];
     set({ workspaces: next });
     void saveStudioWorkspaces(next);
+    emitDomainMutation({
+      recordKind: 'studio',
+      localId: ws.id,
+      title: ws.title,
+      operation: 'CREATE',
+      payload: ws,
+    });
     return ws;
   },
   upsertWorkspace: (workspace) => {
@@ -96,6 +104,14 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       : [updated, ...get().workspaces];
     set({ workspaces: next });
     void saveStudioWorkspaces(next);
+    emitDomainMutation({
+      recordKind: 'studio',
+      localId: updated.id,
+      title: updated.title,
+      operation: exists ? 'UPDATE' : 'CREATE',
+      payload: updated,
+      archived: Boolean(updated.archived),
+    });
   },
   duplicateWorkspace: (id) => {
     const found = get().workspaces.find((w) => w.id === id);
@@ -113,6 +129,13 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const next = [copy, ...get().workspaces];
     set({ workspaces: next });
     void saveStudioWorkspaces(next);
+    emitDomainMutation({
+      recordKind: 'studio',
+      localId: copy.id,
+      title: copy.title,
+      operation: 'CREATE',
+      payload: copy,
+    });
     return copy;
   },
   toggleArchiveWorkspace: (id) => {
@@ -122,6 +145,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     );
     set({ workspaces: next });
     void saveStudioWorkspaces(next);
+    const changed = next.find((w) => w.id === id);
+    if (changed) {
+      emitDomainMutation({
+        recordKind: 'studio',
+        localId: changed.id,
+        title: changed.title,
+        operation: changed.archived ? 'ARCHIVE' : 'RESTORE',
+        payload: changed,
+        archived: Boolean(changed.archived),
+      });
+    }
   },
   updateStudioFollowUp: (id, followUp) => {
     const now = new Date().toISOString();
@@ -132,10 +166,30 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     );
     set({ workspaces: next });
     void saveStudioWorkspaces(next);
+    const changed = next.find((w) => w.id === id);
+    if (changed) {
+      emitDomainMutation({
+        recordKind: 'studio',
+        localId: changed.id,
+        title: changed.title,
+        operation: 'UPDATE',
+        payload: changed,
+      });
+    }
   },
   deleteWorkspace: (id) => {
+    const found = get().workspaces.find((w) => w.id === id);
     const next = get().workspaces.filter((w) => w.id !== id);
     set({ workspaces: next });
     void saveStudioWorkspaces(next);
+    if (found) {
+      emitDomainMutation({
+        recordKind: 'studio',
+        localId: found.id,
+        title: found.title,
+        operation: 'DELETE',
+        payload: found,
+      });
+    }
   },
 }));

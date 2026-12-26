@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Calculator } from 'lucide-react-native';
 import { en } from '@/src/i18n/en';
+import { useSyncStore } from '@/src/services/sync';
 import { useAuthStore } from '@/src/store/authStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
@@ -21,6 +22,8 @@ export function TopNav() {
   const currency = useSettingsStore((s) => s.currency);
   const authMode = useAuthStore((s) => s.mode);
   const profile = useAuthStore((s) => s.profile);
+  const syncStatusLabel = useSyncStore((s) => s.statusLabel);
+  const syncOnline = useSyncStore((s) => s.online);
 
   return (
     <View
@@ -123,7 +126,7 @@ export function TopNav() {
               ]}
             >
               {authMode === 'authenticated'
-                ? profile?.display_name || 'Account'
+                ? `${profile?.display_name || 'Account'} · ${syncOnline ? syncStatusLabel.replace('_', ' ') : 'offline'}`
                 : 'Guest'}
             </Text>
           </Pressable>
