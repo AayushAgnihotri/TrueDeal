@@ -69,6 +69,9 @@ create table if not exists public.record_links (
 create index if not exists idx_record_links_user_source
   on public.record_links (user_id, source_kind, source_local_id);
 
+create index if not exists idx_record_links_user_target
+  on public.record_links (user_id, target_kind, target_local_id);
+
 create table if not exists public.assumption_revisions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -90,24 +93,29 @@ create table if not exists public.assumption_revisions (
 create index if not exists idx_assumption_revisions_user_record
   on public.assumption_revisions (user_id, record_kind, record_local_id, revision desc);
 
--- Automatically provision a profile row on user signup
+-- Automatically provision a profile row on user signup (locked down to trigger execution only)
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   insert into public.profiles (id, email, display_name)
   values (
     new.id,
     coalesce(new.email, ''),
-    coalesce(new.raw_user_meta_data ->> 'display_name', split_part(coalesce(new.email, ''), '@', 1))
+    coalesce(
+      nullif(trim(new.raw_user_meta_data ->> 'display_name'), ''),
+      pg_catalog.split_part(coalesce(new.email, ''), '@', 1)
+    )
   )
   on conflict (id) do nothing;
   return new;
 end;
 $$;
+
+revoke all on function public.handle_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
