@@ -41,6 +41,8 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
   isSynchronizing: false,
   statusLabel: 'saved_locally',
   lastSyncedAt: null,
+  lastFailedSyncAt: null,
+  lastPulledCount: 0,
   pendingCount: 0,
   failedCount: 0,
   conflictCount: 0,
@@ -107,6 +109,11 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
     await get().refreshIndicators(ownerId);
 
     set((s) => ({
+      lastFailedSyncAt:
+        res.error || res.failedCount > 0
+          ? new Date().toISOString()
+          : s.lastFailedSyncAt,
+      lastPulledCount: res.ran ? res.pulledCount : s.lastPulledCount,
       activity: pushActivity(
         s.activity,
         res.ran ? 'Sync Completed' : 'Sync Skipped',

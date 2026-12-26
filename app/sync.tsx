@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   GitMerge,
   RefreshCw,
 } from 'lucide-react-native';
@@ -14,23 +15,53 @@ import {
   Screen,
   SectionHeader,
 } from '@/src/components';
+import {
+  createAndVerifyLocalBackup,
+  exportMigrationBackup,
+  inspectLocalTrueDealData,
+} from '@/src/services/migration';
 import { useSyncStore } from '@/src/services/sync';
+import { useAuthStore } from '@/src/store/authStore';
 import { radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
 export default function SyncCenterScreen() {
   const { colors } = useTheme();
+  const { user } = useAuthStore();
   const {
+    online,
+    rolloutEnabled,
+    autoSyncPaused,
     statusLabel,
+    lastSyncedAt,
+    lastFailedSyncAt,
+    lastPulledCount,
+    pendingCount,
+    failedCount,
+    conflictCount,
     conflicts,
     activity,
     isSynchronizing,
     syncNow,
+    retryFailed,
+    toggleAutoSync,
     resolveConflict,
   } = useSyncStore();
 
   const [manualDrafts, setManualDrafts] = useState<Record<string, string>>({});
   const [manualError, setManualError] = useState<string | null>(null);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+
+  const handleExportBackup = async () => {
+    const snap = await inspectLocalTrueDealData();
+    const res = await createAndVerifyLocalBackup(snap);
+    if (!res.verified) {
+      setBackupNotice('Backup readback verification failed.');
+      return;
+    }
+    await exportMigrationBackup(res.json);
+    setBackupNotice('Local JSON backup exported.');
+  };
 
   return (
     <Screen>
@@ -40,13 +71,62 @@ export default function SyncCenterScreen() {
           title="Sync & Conflict Resolution"
           subtitle="Review concurrent edits between devices and inspect recent synchronization activity."
         />
-        <Button
-          label={isSynchronizing ? 'Synchronizing...' : 'Sync Now'}
-          disabled={isSynchronizing}
-          onPress={() => void syncNow()}
-          icon={<RefreshCw size={15} color={colors.onPrimary} />}
-        />
+        <View style={styles.btnRow}>
+          <Button
+            label={isSynchronizing ? 'Synchronizing...' : 'Sync Now'}
+            disabled={isSynchronizing}
+            onPress={() => void syncNow()}
+            icon={<RefreshCw size={15} color={colors.onPrimary} />}
+          />
+          <Button
+            label="Retry Failed Changes"
+            variant="secondary"
+            disabled={isSynchronizing || failedCount === 0}
+            onPress={() => void retryFailed()}
+          />
+          <Button
+            label={autoSyncPaused ? 'Resume Sync' : 'Pause Sync'}
+            variant="secondary"
+            onPress={() => void toggleAutoSync()}
+          />
+          <Button
+            label="Export Local Backup"
+            variant="secondary"
+            onPress={() => void handleExportBackup()}
+            icon={<Download size={14} color={colors.text} />}
+          />
+        </View>
       </View>
+
+      <Card style={styles.card}>
+        <Text
+          style={[
+            styles.cardTitle,
+            { color: colors.text, fontFamily: typography.fonts.semibold },
+          ]}
+        >
+          Sync & Recovery Telemetry
+        </Text>
+        <Text style={[styles.meta, { color: colors.textMuted }]}>
+          Account: {user?.email ?? 'Guest / Signed Out'} · Network:{' '}
+          {online ? 'Online' : 'Offline'} · Gate:{' '}
+          {rolloutEnabled ? 'Enabled' : 'Disabled'} · Auto-Sync:{' '}
+          {autoSyncPaused ? 'Paused' : 'Active'}
+        </Text>
+        <Text style={[styles.meta, { color: colors.textMuted }]}>
+          Pending uploads: {pendingCount} · Last pulled: {lastPulledCount} ·
+          Conflicts: {conflictCount} · Failed operations: {failedCount}
+        </Text>
+        <Text style={[styles.meta, { color: colors.textMuted }]}>
+          Last successful sync: {lastSyncedAt ?? 'Never'} · Last failed sync:{' '}
+          {lastFailedSyncAt ?? 'None'}
+        </Text>
+        {backupNotice ? (
+          <Text style={[styles.meta, { color: colors.accent }]}>
+            {backupNotice}
+          </Text>
+        ) : null}
+      </Card>
 
       <SectionHeader
         title={`Open Conflicts (${conflicts.length})`}

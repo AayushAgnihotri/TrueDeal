@@ -28,6 +28,8 @@ export interface SyncStoreState {
   isSynchronizing: boolean;
   statusLabel: SyncStateLabel;
   lastSyncedAt: string | null;
+  lastFailedSyncAt: string | null;
+  lastPulledCount: number;
   pendingCount: number;
   failedCount: number;
   conflictCount: number;

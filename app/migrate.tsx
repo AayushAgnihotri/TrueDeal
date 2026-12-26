@@ -24,9 +24,11 @@ import {
   inspectLocalTrueDealData,
   loadMigrationProgress,
   LocalMigrationSnapshot,
+  MigrationPreflightReport,
   MigrationPreviewSummary,
   MigrationProgressState,
   MigrationVerificationReport,
+  runMigrationPreflight,
   runResumableMigration,
   verifyCloudMigration,
 } from '@/src/services/migration';
@@ -44,10 +46,26 @@ export default function MigrateToCloudScreen() {
   const [backupJson, setBackupJson] = useState<string | null>(null);
   const [backupVerified, setBackupVerified] = useState(false);
   const [progress, setProgress] = useState<MigrationProgressState | null>(null);
+  const [preflight, setPreflight] = useState<MigrationPreflightReport | null>(
+    null,
+  );
   const [verification, setVerification] =
     useState<MigrationVerificationReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  const refreshPreflight = async (
+    snap: LocalMigrationSnapshot | null,
+    isBackupVerified: boolean,
+  ) => {
+    if (!user) return;
+    const report = await runMigrationPreflight({
+      expectedUserId: user.id,
+      snapshot: snap,
+      backupVerified: isBackupVerified,
+    });
+    setPreflight(report);
+  };
 
   useEffect(() => {
     void (async () => {
@@ -57,6 +75,12 @@ export default function MigrateToCloudScreen() {
       if (user) {
         const prevProg = await loadMigrationProgress(user.id);
         setProgress(prevProg);
+        const report = await runMigrationPreflight({
+          expectedUserId: user.id,
+          snapshot: snap,
+          backupVerified: false,
+        });
+        setPreflight(report);
       }
     })();
   }, [user]);
@@ -81,6 +105,7 @@ export default function MigrateToCloudScreen() {
     const res = await createAndVerifyLocalBackup(snapshot);
     setBackupJson(res.json);
     setBackupVerified(res.verified);
+    await refreshPreflight(snapshot, res.verified);
     setStatusMsg(
       res.verified
         ? 'Local backup created and verified by readback.'
@@ -94,15 +119,31 @@ export default function MigrateToCloudScreen() {
     setBusy(true);
     setStatusMsg(null);
     try {
-      if (!backupVerified) {
+      let currentBackupOk = backupVerified;
+      if (!currentBackupOk) {
         const b = await createAndVerifyLocalBackup(snapshot);
         setBackupJson(b.json);
         setBackupVerified(b.verified);
+        currentBackupOk = b.verified;
         if (!b.verified) {
           setStatusMsg('Backup verification failed; upload aborted.');
+          await refreshPreflight(snapshot, false);
           setBusy(false);
           return;
         }
+      }
+      const preflightReport = await runMigrationPreflight({
+        expectedUserId: user.id,
+        snapshot,
+        backupVerified: currentBackupOk,
+      });
+      setPreflight(preflightReport);
+      if (!preflightReport.canMigrate) {
+        setStatusMsg(
+          'Migration blocked: one or more critical preflight checks failed.',
+        );
+        setBusy(false);
+        return;
       }
       const finalProg = await runResumableMigration(
         user.id,
@@ -205,6 +246,41 @@ export default function MigrateToCloudScreen() {
 
       <Card style={styles.card}>
         <View style={styles.row}>
+          <ShieldCheck size={18} color={colors.primary} />
+          <Text
+            style={[
+              styles.cardTitle,
+              { color: colors.text, fontFamily: typography.fonts.semibold },
+            ]}
+          >
+            Preflight Checks ({preflight?.canMigrate ? 'Ready' : 'Action Required'})
+          </Text>
+        </View>
+        {preflight?.checks.map((chk) => (
+          <Text
+            key={chk.id}
+            style={[
+              styles.body,
+              { color: chk.passed ? colors.success : colors.danger },
+            ]}
+          >
+            {chk.passed ? 'PASS' : chk.critical ? 'BLOCK' : 'WARN'} · {chk.label}:{' '}
+            {chk.detail}
+          </Text>
+        ))}
+        <View style={styles.btnRow}>
+          <Button
+            label="Re-check Prerequisites"
+            variant="ghost"
+            disabled={busy}
+            onPress={() => void refreshPreflight(snapshot, backupVerified)}
+            icon={<RefreshCw size={14} color={colors.text} />}
+          />
+        </View>
+      </Card>
+
+      <Card style={styles.card}>
+        <View style={styles.row}>
           <CloudUpload size={18} color={colors.primary} />
           <Text
             style={[
@@ -234,7 +310,12 @@ export default function MigrateToCloudScreen() {
                   ? 'Resume / Retry Failed'
                   : 'Approve & Migrate to Cloud'
             }
-            disabled={busy || !snapshot || (preview?.totalRecords ?? 0) === 0}
+            disabled={
+              busy ||
+              !snapshot ||
+              !preflight?.canMigrate ||
+              (preview?.totalRecords ?? 0) === 0
+            }
             onPress={() => void handleMigrate()}
             icon={
               progress?.status === 'partial' ? (
