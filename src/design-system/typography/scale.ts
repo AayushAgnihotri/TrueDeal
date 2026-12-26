@@ -7,6 +7,12 @@ export const tabularNumericStyle: TextStyle = Platform.select({
 });
 
 export const dsTypography = {
+  displayOversized: {
+    fontFamily: typography.fonts.bold,
+    fontSize: 60,
+    lineHeight: 62,
+    letterSpacing: -2.0,
+  },
   displayHero: {
     fontFamily: typography.fonts.bold,
     fontSize: 44,

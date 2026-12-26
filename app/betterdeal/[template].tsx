@@ -389,7 +389,7 @@ export default function BetterDealTemplateScreen() {
     return (
       <Screen>
         <SectionHeader title={en.notFound.title} subtitle={en.notFound.body} />
-        <Button label={en.notFound.goHome} onPress={() => router.replace('/')} />
+        <Button label={en.notFound.goHome} onPress={() => router.replace('/app' as never)} />
       </Screen>
     );
   }

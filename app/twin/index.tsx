@@ -12,6 +12,7 @@ import {
   SectionHeader,
   SegmentedControl,
 } from '@/src/components';
+import { EditorialHeader } from '@/src/design-system';
 import { TwinHorizonYears } from '@/src/engine/decisionTwin';
 import { useTwinStore } from '@/src/store/twinStore';
 import { radius, spacing, typography } from '@/src/theme/tokens';
@@ -50,13 +51,15 @@ export default function DecisionTwinHubScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Pill label="DECISION TWIN · FUTURE SIMULATOR" tone="accent" />
-        <SectionHeader
-          title="Decision Twin"
-          subtitle="Simulate how decisions evolve over 1–10 years with life events, cash flow, debt, savings, crossovers, and stress tests."
-        />
-      </View>
+      <EditorialHeader
+        eyebrow="DECISION TWIN · FUTURE SIMULATOR"
+        title="Decision Twin"
+        subtitle="Simulate how decisions evolve over 1–10 years with life events, cash flow, debt, savings, crossovers, and stress tests."
+        breadcrumbs={[
+          { label: 'Command Centre', href: '/app' },
+          { label: 'Decision Twin' },
+        ]}
+      />
 
       <Card variant="instrument" style={styles.composer}>
         <View style={styles.composerHead}>

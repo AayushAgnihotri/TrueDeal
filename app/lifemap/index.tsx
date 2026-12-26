@@ -12,6 +12,7 @@ import {
   SectionHeader,
   SegmentedControl,
 } from '@/src/components';
+import { EditorialHeader } from '@/src/design-system';
 import { TwinHorizonYears } from '@/src/engine/decisionTwin';
 import { useLifeMapStore } from '@/src/store/lifeMapStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
@@ -49,13 +50,15 @@ export default function LifeMapHubScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Pill label="LIFEMAP · PORTFOLIO INTELLIGENCE" tone="accent" />
-        <SectionHeader
-          title="LifeMap"
-          subtitle="Connect multiple Decision Studio & Decision Twin choices on one timeline to detect cash-flow collisions, runway pressure, and optimal timing."
-        />
-      </View>
+      <EditorialHeader
+        eyebrow="LIFEMAP · PORTFOLIO INTELLIGENCE"
+        title="LifeMap"
+        subtitle="Connect multiple Decision Studio & Decision Twin choices on one timeline to detect cash-flow collisions, runway pressure, and optimal timing."
+        breadcrumbs={[
+          { label: 'Command Centre', href: '/app' },
+          { label: 'LifeMap' },
+        ]}
+      />
 
       <Card variant="instrument" style={styles.composer}>
         <View style={styles.composerHead}>

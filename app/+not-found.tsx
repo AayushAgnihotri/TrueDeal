@@ -16,7 +16,7 @@ export default function NotFoundScreen() {
         title={en.notFound.title}
         body={en.notFound.body}
         actionLabel={en.notFound.goHome}
-        onAction={() => router.replace('/')}
+        onAction={() => router.replace('/app' as never)}
       />
     </Screen>
   );

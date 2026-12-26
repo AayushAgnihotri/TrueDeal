@@ -999,7 +999,7 @@ export default function ResultScreen() {
           title="No active calculation"
           body="Start a TrueCost or BetterDeal template to view your detailed breakdown."
           actionLabel={en.notFound.goHome}
-          onAction={() => router.replace('/')}
+          onAction={() => router.replace('/app' as never)}
         />
       </Screen>
     );

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -28,7 +28,6 @@ import {
 import {
   Button,
   EmptyState,
-  Hero3DStage,
   Pill,
   Screen,
 } from '@/src/components';
@@ -36,6 +35,7 @@ import {
   dsTypography,
   EditorialHeader,
   InstrumentPanel,
+  InteractiveDecisionInstrument,
   MetricTile,
   ResponsiveGrid,
 } from '@/src/design-system';
@@ -47,46 +47,10 @@ import { useHistoryStore } from '@/src/store/historyStore';
 import { useInputsStore } from '@/src/store/inputsStore';
 import { useLifeMapStore } from '@/src/store/lifeMapStore';
 import { useRadarStore } from '@/src/store/radarStore';
-import { useSettingsStore } from '@/src/store/settingsStore';
 import { useStudioStore } from '@/src/store/studioStore';
 import { useTwinStore } from '@/src/store/twinStore';
-import { layout, radius, spacing, typography } from '@/src/theme/tokens';
+import { layout, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
-
-const INTELLIGENCE_SUITES = [
-  {
-    code: 'STUDIO',
-    title: 'Decision Studio',
-    desc: 'Compare up to five alternatives with weighted priorities, scenarios, and flip points.',
-    route: '/studio' as const,
-    icon: Layers,
-    accent: 'emerald' as const,
-  },
-  {
-    code: 'TWIN',
-    title: 'Decision Twin',
-    desc: 'Simulate 1–10 year cash flow, life events, and stress tests against your baseline.',
-    route: '/twin' as const,
-    icon: Activity,
-    accent: 'amber' as const,
-  },
-  {
-    code: 'LIFEMAP',
-    title: 'LifeMap Portfolio',
-    desc: 'Combine active decisions to detect monthly cash-flow collisions and savings runway.',
-    route: '/lifemap' as const,
-    icon: MapIcon,
-    accent: 'coral' as const,
-  },
-  {
-    code: 'RADAR',
-    title: 'Opportunity Radar',
-    desc: 'Track watchlists, recurring renewals, and decision drift as assumptions change.',
-    route: '/radar' as const,
-    icon: Compass,
-    accent: 'emerald' as const,
-  },
-];
 
 const TEMPLATE_INDEX = [
   {
@@ -161,7 +125,6 @@ export default function HomeScreen() {
   const router = useRouter();
   const isDesktop = width >= layout.desktopBreakpoint;
 
-  const { onboardingDone, hydrated } = useSettingsStore();
   const authMode = useAuthStore((s) => s.mode);
   const { lastSyncedAt, pendingCount, conflictCount } = useSyncStore();
   const { items } = useHistoryStore();
@@ -170,12 +133,6 @@ export default function HomeScreen() {
   const lifeMaps = useLifeMapStore((s) => s.lifeMaps);
   const opportunities = useRadarStore((s) => s.opportunities);
   const { setActiveDraft } = useInputsStore();
-
-  useEffect(() => {
-    if (hydrated && !onboardingDone) {
-      router.replace('/onboarding');
-    }
-  }, [hydrated, onboardingDone, router]);
 
   const recentItems = [...items]
     .sort((a, b) =>
@@ -199,8 +156,8 @@ export default function HomeScreen() {
     authMode !== 'authenticated'
       ? 'Guest mode · Your work stays on this device'
       : lastSyncedAt
-        ? `Your decisions are synchronized · ${lastSyncedAt.slice(0, 16).replace('T', ' ')}`
-        : 'Your account is ready · Local data migration is available';
+        ? `Synchronized · ${lastSyncedAt.slice(0, 16).replace('T', ' ')}`
+        : 'Account ready · Local data migration available';
 
   const openRadarCount = opportunities.filter(
     (o) => o.status === 'new' || o.status === 'action_required',
@@ -208,39 +165,35 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      {/* Editorial Command Centre Hero */}
+      {/* Asymmetric Editorial Hero */}
       <View style={[styles.heroGrid, isDesktop && styles.heroGridDesktop]}>
-        <View style={styles.heroCopyCol}>
-          <Pressable
-            onPress={() =>
-              router.push(
-                (authMode === 'authenticated'
-                  ? lastSyncedAt
-                    ? '/sync'
-                    : '/migrate'
-                  : '/auth') as never,
-              )
-            }
-          >
-            <Pill
-              label={truthfulnessLabel}
-              tone={conflictCount > 0 ? 'accent' : 'neutral'}
-            />
-          </Pressable>
+        <View style={[styles.heroCopyCol, isDesktop && styles.heroCopyColDesktop]}>
+          <View style={styles.eyebrowRow}>
+            <Text style={[dsTypography.eyebrow, { color: colors.accent }]}>
+              TRUEDEAL · THE ART OF BETTER DECISIONS
+            </Text>
+          </View>
 
           <Text
             style={[
-              isDesktop ? dsTypography.displayHero : dsTypography.editorialTitle,
+              isDesktop
+                ? dsTypography.displayOversized
+                : dsTypography.editorialTitle,
               { color: colors.text },
             ]}
           >
             Think beyond the price tag.
           </Text>
 
-          <Text style={[dsTypography.body, { color: colors.textMuted, maxWidth: 560 }]}>
-            Understand the full impact of your decisions. Deterministic cost
-            math, multi-year simulations, and decision flip points — calibrated
-            in one instrument.
+          <Text
+            style={[
+              dsTypography.body,
+              { color: colors.textMuted, maxWidth: 540 },
+            ]}
+          >
+            Understand the full financial and time impact of your decisions.
+            Scrub the horizon on the instrument to see how hidden upkeep flips
+            an apparent bargain.
           </Text>
 
           <View style={styles.heroCtaRow}>
@@ -267,22 +220,178 @@ export default function HomeScreen() {
               icon={<ScanLine size={15} color={colors.text} />}
             />
           </View>
+
+          <Pressable
+            onPress={() =>
+              router.push(
+                (authMode === 'authenticated'
+                  ? lastSyncedAt
+                    ? '/sync'
+                    : '/migrate'
+                  : '/auth') as never,
+              )
+            }
+          >
+            <Pill
+              label={truthfulnessLabel}
+              tone={conflictCount > 0 ? 'accent' : 'neutral'}
+            />
+          </Pressable>
         </View>
 
-        <View style={styles.heroVisualCol}>
-          <Hero3DStage
-            onSelectTrueCost={() => router.push('/truecost' as never)}
-            onSelectBetterDeal={() => router.push('/betterdeal' as never)}
+        <View style={[styles.heroVisualCol, isDesktop && styles.heroVisualColDesktop]}>
+          <InteractiveDecisionInstrument
+            onOpenBetterDeal={() => router.push('/betterdeal/product' as never)}
+            onOpenStudio={() => router.push('/studio' as never)}
           />
         </View>
+      </View>
+
+      <View style={[styles.rule, { backgroundColor: colors.border }]} />
+
+      {/* Asymmetric Module Showcases */}
+      <View style={styles.section}>
+        <EditorialHeader
+          eyebrow="DECISION LABORATORIES"
+          title="Built for high-stakes trade-offs"
+          subtitle="Four connected workspaces powered by deterministic math and your personal context."
+        />
+
+        <ResponsiveGrid columnsDesktop={2} columnsTablet={2}>
+          <Pressable
+            onPress={() => router.push('/studio' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Decision Studio"
+            style={({ pressed }) => [{ opacity: pressed ? 0.94 : 1 }]}
+          >
+            <InstrumentPanel tone="instrument" accentBar="amber" style={styles.suitePanel}>
+              <View style={styles.suiteTop}>
+                <View style={styles.suiteTagRow}>
+                  <Layers size={16} color={colors.accent} />
+                  <Text style={[dsTypography.eyebrow, { color: colors.accent }]}>
+                    01 · DECISION STUDIO
+                  </Text>
+                </View>
+                <Text style={[dsTypography.caption, { color: colors.textMutedOnInstrument }]}>
+                  {studios.length} active
+                </Text>
+              </View>
+              <Text style={[dsTypography.editorialTitle, { color: colors.textOnInstrument }]}>
+                Weigh priorities without guesswork.
+              </Text>
+              <Text style={[dsTypography.body, { color: colors.textMutedOnInstrument }]}>
+                Compare up to five alternatives across financial impact, time
+                cost, risk, and reversibility — and compute exact decision flip
+                points.
+              </Text>
+              <View style={styles.suiteFooter}>
+                <Text style={[dsTypography.caption, { color: colors.accent }]}>
+                  Open Decision Studio
+                </Text>
+                <ArrowUpRight size={15} color={colors.accent} />
+              </View>
+            </InstrumentPanel>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/twin' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Decision Twin"
+            style={({ pressed }) => [{ opacity: pressed ? 0.94 : 1 }]}
+          >
+            <InstrumentPanel tone="editorial" accentBar="emerald" style={styles.suitePanel}>
+              <View style={styles.suiteTop}>
+                <View style={styles.suiteTagRow}>
+                  <Activity size={16} color={colors.success} />
+                  <Text style={[dsTypography.eyebrow, { color: colors.success }]}>
+                    02 · DECISION TWIN
+                  </Text>
+                </View>
+                <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
+                  {twins.length} simulations
+                </Text>
+              </View>
+              <Text style={[dsTypography.editorialTitle, { color: colors.text }]}>
+                Simulate 1 to 10 years of cash flow.
+              </Text>
+              <Text style={[dsTypography.body, { color: colors.textMuted }]}>
+                Layer overlapping life events, salary shifts, rent hikes, and
+                stress tests onto your baseline to see when choices pay off.
+              </Text>
+              <View style={styles.suiteFooter}>
+                <Text style={[dsTypography.caption, { color: colors.text }]}>
+                  Open Decision Twin
+                </Text>
+                <ArrowUpRight size={15} color={colors.text} />
+              </View>
+            </InstrumentPanel>
+          </Pressable>
+        </ResponsiveGrid>
+
+        <ResponsiveGrid columnsDesktop={2} columnsTablet={2}>
+          <Pressable
+            onPress={() => router.push('/lifemap' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="LifeMap"
+            style={({ pressed }) => [{ opacity: pressed ? 0.94 : 1 }]}
+          >
+            <InstrumentPanel tone="editorial" style={styles.suitePanel}>
+              <View style={styles.suiteTop}>
+                <View style={styles.suiteTagRow}>
+                  <MapIcon size={16} color={colors.text} />
+                  <Text style={[dsTypography.eyebrow, { color: colors.textMuted }]}>
+                    03 · LIFEMAP PORTFOLIO
+                  </Text>
+                </View>
+                <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
+                  {lifeMaps.length} portfolios
+                </Text>
+              </View>
+              <Text style={[dsTypography.sectionTitle, { color: colors.text }]}>
+                Detect decision collisions before they happen.
+              </Text>
+              <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
+                Combine active commitments to track combined cash-flow pressure
+                and savings runway.
+              </Text>
+            </InstrumentPanel>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/radar' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Opportunity Radar"
+            style={({ pressed }) => [{ opacity: pressed ? 0.94 : 1 }]}
+          >
+            <InstrumentPanel tone="editorial" style={styles.suitePanel}>
+              <View style={styles.suiteTop}>
+                <View style={styles.suiteTagRow}>
+                  <Compass size={16} color={colors.accent} />
+                  <Text style={[dsTypography.eyebrow, { color: colors.accent }]}>
+                    04 · OPPORTUNITY RADAR
+                  </Text>
+                </View>
+                <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
+                  {openRadarCount} active alerts
+                </Text>
+              </View>
+              <Text style={[dsTypography.sectionTitle, { color: colors.text }]}>
+                Track price drops, renewals & assumption drift.
+              </Text>
+              <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
+                See which saved decision is affected when real-world costs
+                change.
+              </Text>
+            </InstrumentPanel>
+          </Pressable>
+        </ResponsiveGrid>
       </View>
 
       {/* Live Workspace Telemetry */}
       <View style={styles.section}>
         <EditorialHeader
-          eyebrow="WORKSPACE OVERVIEW"
-          title="Live Decision Telemetry"
-          subtitle="Real counts from your active local or synchronized workspaces."
+          eyebrow="LIVE TELEMETRY"
+          title="Your Decision Ledger"
           rightSlot={
             authMode === 'authenticated' && pendingCount > 0 ? (
               <Button
@@ -298,13 +407,13 @@ export default function HomeScreen() {
             label="Studio Decisions"
             value={String(studios.length)}
             hint="Multi-alternative models"
-            tone="emerald"
+            tone="amber"
           />
           <MetricTile
             label="Twin Simulations"
             value={String(twins.length)}
             hint="Cash-flow & life events"
-            tone="amber"
+            tone="emerald"
           />
           <MetricTile
             label="LifeMap Portfolios"
@@ -318,63 +427,6 @@ export default function HomeScreen() {
             hint="Active opportunities"
             tone={openRadarCount > 0 ? 'coral' : 'default'}
           />
-        </ResponsiveGrid>
-      </View>
-
-      {/* Intelligence Suite */}
-      <View style={styles.section}>
-        <EditorialHeader
-          eyebrow="INTELLIGENCE SUITE"
-          title="Decision Laboratories"
-          subtitle="Move from single-item cost math to multi-year portfolio planning."
-        />
-        <ResponsiveGrid columnsDesktop={4} columnsTablet={2}>
-          {INTELLIGENCE_SUITES.map((suite) => {
-            const IconComp = suite.icon;
-            return (
-              <Pressable
-                key={suite.code}
-                onPress={() => router.push(suite.route as never)}
-                accessibilityRole="button"
-                accessibilityLabel={suite.title}
-                style={({ pressed }) => [{ opacity: pressed ? 0.92 : 1 }]}
-              >
-                <InstrumentPanel accentBar={suite.accent} style={styles.suitePanel}>
-                  <View style={styles.suiteTop}>
-                    <View
-                      style={[
-                        styles.suiteIcon,
-                        { backgroundColor: colors.primarySoft },
-                      ]}
-                    >
-                      <IconComp size={18} color={colors.primary} />
-                    </View>
-                    <Text style={[dsTypography.eyebrow, { color: colors.textMuted }]}>
-                      {suite.code}
-                    </Text>
-                  </View>
-                  <Text style={[dsTypography.sectionTitle, { color: colors.text }]}>
-                    {suite.title}
-                  </Text>
-                  <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
-                    {suite.desc}
-                  </Text>
-                  <View style={styles.suiteFooter}>
-                    <Text
-                      style={{
-                        color: colors.primary,
-                        fontFamily: typography.fonts.semibold,
-                        fontSize: 13,
-                      }}
-                    >
-                      Open Workspace
-                    </Text>
-                    <ArrowUpRight size={15} color={colors.primary} />
-                  </View>
-                </InstrumentPanel>
-              </Pressable>
-            );
-          })}
         </ResponsiveGrid>
       </View>
 
@@ -462,7 +514,7 @@ export default function HomeScreen() {
                     <Text style={[dsTypography.eyebrow, { color: colors.accent }]}>
                       {tpl.num} · {tpl.module}
                     </Text>
-                    <IconComp size={16} color={colors.primary} />
+                    <IconComp size={16} color={colors.text} />
                   </View>
                   <Text
                     style={{
@@ -499,19 +551,34 @@ const styles = StyleSheet.create({
     gap: spacing[8],
   },
   heroCopyCol: {
-    flex: 1.15,
+    width: '100%',
     gap: spacing[4],
     alignItems: 'flex-start',
   },
+  heroCopyColDesktop: {
+    flex: 1.05,
+  },
+  eyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   heroVisualCol: {
-    flex: 1,
-    minWidth: 280,
+    width: '100%',
+  },
+  heroVisualColDesktop: {
+    flex: 1.15,
+    minWidth: 300,
   },
   heroCtaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing[2],
-    marginTop: spacing[2],
+    marginTop: spacing[1],
+  },
+  rule: {
+    height: 1,
+    width: '100%',
+    marginBottom: spacing[8],
   },
   section: {
     gap: spacing[4],
@@ -525,12 +592,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  suiteIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: radius.input,
+  suiteTagRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing[2],
   },
   suiteFooter: {
     flexDirection: 'row',

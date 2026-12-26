@@ -18,6 +18,12 @@ export const StyleSheet = {
 };
 export const Platform = { OS: 'web', select: (obj: Record<string, unknown>) => obj.web ?? obj.default };
 export const useColorScheme = () => 'light';
+export const useWindowDimensions = () => ({
+  width: 1440,
+  height: 900,
+  scale: 1,
+  fontScale: 1,
+});
 export const AccessibilityInfo = {
   isReduceMotionEnabled: () => Promise.resolve(false),
   addEventListener: () => ({ remove: () => {} }),

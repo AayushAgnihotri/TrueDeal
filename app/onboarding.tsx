@@ -23,7 +23,7 @@ export default function OnboardingScreen() {
 
   const finish = () => {
     setOnboardingDone(true);
-    router.replace('/');
+    router.replace('/app' as never);
   };
 
   return (

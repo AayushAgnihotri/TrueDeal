@@ -209,7 +209,7 @@ export default function HistoryScreen() {
           title={en.history.emptyTitle}
           body={en.history.emptyBody}
           actionLabel={en.home.exploreTemplates}
-          onAction={() => router.push('/')}
+          onAction={() => router.push('/app' as never)}
         />
       ) : visibleItems.length === 0 ? (
         <EmptyState

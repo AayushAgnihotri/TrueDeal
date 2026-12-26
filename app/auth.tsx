@@ -8,7 +8,6 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { LogIn, ShieldCheck, UserPlus } from 'lucide-react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
 import {
   Button,
   Pill,
@@ -19,6 +18,7 @@ import {
   dsLayout,
   dsTypography,
   InstrumentPanel,
+  InteractiveDecisionInstrument,
 } from '@/src/design-system';
 import { useAuthStore } from '@/src/store/authStore';
 import { radius, spacing } from '@/src/theme/tokens';
@@ -61,101 +61,67 @@ export default function AuthScreen() {
   const handleSubmit = async () => {
     if (tab === 'signin') {
       const ok = await signIn(email, password);
-      if (ok) router.replace('/');
+      if (ok) router.replace('/app' as never);
     } else if (tab === 'signup') {
       await signUp(email, password, displayName);
     } else if (tab === 'forgot') {
       await sendPasswordReset(email);
     } else if (tab === 'reset') {
       const ok = await resetPassword(password);
-      if (ok) router.replace('/');
+      if (ok) router.replace('/app' as never);
     }
   };
 
   return (
     <Screen hideSidebar>
       <View style={[styles.split, isDesktop && styles.splitDesktop]}>
-        {/* Left Editorial Instrument Showcase */}
+        {/* Left Ink Decision Showcase */}
         <InstrumentPanel
           tone="instrument"
-          accentBar="emerald"
+          accentBar="amber"
           style={[styles.leftCol, isDesktop && styles.leftColDesktop]}
         >
-          <Pill label="TRUEDEAL · THE DECISION INSTRUMENT" tone="accent" />
-          <Text
-            style={[
-              isDesktop ? dsTypography.displayHero : dsTypography.editorialTitle,
-              { color: colors.textOnInstrument },
-            ]}
-          >
-            Decisions measured in real money and real time.
-          </Text>
-          <Text
-            style={[
-              dsTypography.body,
-              { color: colors.textMutedOnInstrument, maxWidth: 460 },
-            ]}
-          >
-            Compare competing choices, model multi-year cash flow, and inspect
-            exact break-even flip points without guesswork.
-          </Text>
-
-          {/* Original SVG Competing-Alternatives Trajectory Visual */}
-          <View style={styles.svgBox}>
-            <Svg width="100%" height={150} viewBox="0 0 360 150">
-              <Line
-                x1="16"
-                y1="126"
-                x2="344"
-                y2="126"
-                stroke="#2E3834"
-                strokeWidth="1"
-              />
-              <Line
-                x1="184"
-                y1="20"
-                x2="184"
-                y2="126"
-                stroke="#E09F3E"
-                strokeDasharray="4 4"
-                strokeWidth="1.5"
-              />
-              <Path
-                d="M 16 108 Q 120 96 184 74 T 344 36"
-                fill="none"
-                stroke="#34A874"
-                strokeWidth="2.5"
-              />
-              <Path
-                d="M 16 52 Q 120 62 184 74 T 344 102"
-                fill="none"
-                stroke="#9AA39E"
-                strokeWidth="2"
-              />
-              <Circle cx="184" cy="74" r="6" fill="#E09F3E" />
-            </Svg>
-            <Text style={[dsTypography.caption, { color: colors.accent }]}>
-              FLIP POINT · Month 18 crossover between Option A and Option B
+          <View style={styles.leftHeader}>
+            <Pill label="TRUEDEAL · THE ART OF BETTER DECISIONS" tone="accent" />
+            <Text
+              style={[
+                isDesktop
+                  ? dsTypography.displayOversized
+                  : dsTypography.editorialTitle,
+                { color: colors.textOnInstrument },
+              ]}
+            >
+              See the flip point before you commit.
+            </Text>
+            <Text
+              style={[
+                dsTypography.body,
+                { color: colors.textMutedOnInstrument, maxWidth: 480 },
+              ]}
+            >
+              Every purchase, job offer, or relocation hides recurring trade-offs.
+              Test the live instrument below before signing in.
             </Text>
           </View>
 
+          <InteractiveDecisionInstrument compact />
+
           <View style={styles.valueList}>
             <Text style={[dsTypography.caption, { color: colors.textOnInstrument }]}>
-              01 · Deterministic calculations — no fabricated AI estimates
+              01 · Deterministic financial engines — never invented by AI
             </Text>
             <Text style={[dsTypography.caption, { color: colors.textOnInstrument }]}>
-              02 · Local-first speed — continue as guest anytime
+              02 · Local-first speed — continue as guest with zero lock-in
             </Text>
             <Text style={[dsTypography.caption, { color: colors.textOnInstrument }]}>
-              03 · Optional encrypted cloud sync across devices
+              03 · Optional encrypted cloud sync across your devices
             </Text>
           </View>
         </InstrumentPanel>
 
-        {/* Right Authentication Panel */}
+        {/* Right Minimal Editorial Authentication Panel */}
         <InstrumentPanel
           tone="editorial"
-          accentBar="amber"
           style={[styles.rightCol, isDesktop && styles.rightColDesktop]}
         >
           <Text style={[dsTypography.eyebrow, { color: colors.accent }]}>
@@ -169,6 +135,9 @@ export default function AuthScreen() {
                 : tab === 'reset'
                   ? 'Set new password'
                   : 'Sign in to TrueDeal'}
+          </Text>
+          <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
+            Sign in to synchronize decisions, or continue locally as a guest.
           </Text>
 
           {!configured ? (
@@ -309,12 +278,12 @@ export default function AuthScreen() {
             variant="ghost"
             onPress={() => {
               continueAsGuest();
-              router.replace('/');
+              router.replace('/app' as never);
             }}
           />
 
           <View style={styles.privacyRow}>
-            <ShieldCheck size={14} color={colors.primary} />
+            <ShieldCheck size={14} color={colors.success} />
             <Text style={[dsTypography.caption, { color: colors.textMuted, flex: 1 }]}>
               Guest decisions remain on this device. Signing in never uploads
               local records without your explicit approval in /migrate.
@@ -334,27 +303,24 @@ const styles = StyleSheet.create({
   splitDesktop: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    minHeight: 620,
+    minHeight: 680,
   },
   leftCol: {
     justifyContent: 'space-between',
+    gap: spacing[4],
   },
   leftColDesktop: {
-    flex: 1.15,
+    flex: 1.25,
+  },
+  leftHeader: {
+    gap: spacing[3],
+    alignItems: 'flex-start',
   },
   rightCol: {
     justifyContent: 'center',
   },
   rightColDesktop: {
-    flex: 1,
-  },
-  svgBox: {
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: '#25302C',
-    backgroundColor: '#101513',
-    padding: spacing[3],
-    gap: spacing[2],
+    flex: 0.95,
   },
   valueList: {
     gap: spacing[2],

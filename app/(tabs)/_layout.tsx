@@ -35,7 +35,7 @@ export default function TabLayout() {
         }}
       >
         <Tabs.Screen
-          name="index"
+          name="app"
           options={{
             title: en.nav.home,
             tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,

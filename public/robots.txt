@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /$
+Disallow: /app
+Disallow: /auth
+Disallow: /studio
+Disallow: /twin
+Disallow: /lifemap
+Disallow: /radar
+Disallow: /history
+Disallow: /settings
+Disallow: /migrate
+Disallow: /sync
+Disallow: /result

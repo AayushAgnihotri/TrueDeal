@@ -165,7 +165,7 @@ function RootLayoutNav() {
                 if (router.canGoBack()) {
                   router.back();
                 } else {
-                  router.replace('/');
+                  router.replace('/app' as never);
                 }
               }}
               accessibilityRole="button"
@@ -186,6 +186,7 @@ function RootLayoutNav() {
           ),
         }}
       >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="auth" options={{ title: 'Account & Sign In' }} />

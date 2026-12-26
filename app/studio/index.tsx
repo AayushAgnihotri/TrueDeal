@@ -17,6 +17,7 @@ import {
   SectionHeader,
   SegmentedControl,
 } from '@/src/components';
+import { EditorialHeader } from '@/src/design-system';
 import {
   CATEGORY_FIELD_CONFIG,
   DecisionCategory,
@@ -66,13 +67,15 @@ export default function DecisionStudioHubScreen() {
 
   return (
     <Screen>
-      <View style={styles.headerWrap}>
-        <Pill label="DECISION STUDIO · MULTI-CRITERIA WORKSPACE" tone="accent" />
-        <SectionHeader
-          title="Decision Studio"
-          subtitle="Evaluate complex life & financial trade-offs across up to 5 alternatives, custom priorities, flip points, and scenarios."
-        />
-      </View>
+      <EditorialHeader
+        eyebrow="DECISION STUDIO · MULTI-CRITERIA LABORATORY"
+        title="Decision Studio"
+        subtitle="Evaluate complex life & financial trade-offs across up to 5 alternatives, custom priorities, flip points, and scenarios."
+        breadcrumbs={[
+          { label: 'Command Centre', href: '/app' },
+          { label: 'Decision Studio' },
+        ]}
+      />
 
       {/* New Workspace Composer */}
       <Card variant="instrument" style={styles.composerCard}>

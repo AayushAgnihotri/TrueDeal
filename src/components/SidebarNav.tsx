@@ -35,7 +35,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'COMMAND',
     items: [
-      { label: 'Command Centre', path: '/', icon: Home },
+      { label: 'Command Centre', path: '/app', icon: Home },
       { label: 'Decision Studio', path: '/studio', icon: Layers },
       { label: 'Decision Twin', path: '/twin', icon: Activity },
       { label: 'LifeMap', path: '/lifemap', icon: MapIcon },
@@ -141,8 +141,8 @@ export function SidebarNav() {
             ) : null}
             {group.items.map((item) => {
               const active =
-                item.path === '/'
-                  ? pathname === '/' || pathname === '/index'
+                item.path === '/app'
+                  ? pathname === '/app' || pathname === '/app/index'
                   : pathname.startsWith(item.path);
               const IconComp = item.icon;
               const badge =

@@ -18,7 +18,7 @@ import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
 const QUICK_ROUTES = [
-  { label: 'Command Centre', path: '/' },
+  { label: 'Command Centre', path: '/app' },
   { label: 'Decision Studio', path: '/studio' },
   { label: 'Decision Twin', path: '/twin' },
   { label: 'LifeMap Portfolio', path: '/lifemap' },
@@ -68,7 +68,7 @@ export function TopNav() {
     >
       <View style={styles.inner}>
         <Pressable
-          onPress={() => router.push('/')}
+          onPress={() => router.push('/app' as never)}
           accessibilityRole="link"
           accessibilityLabel={en.app.name}
           style={styles.brand}
@@ -86,7 +86,7 @@ export function TopNav() {
               {en.app.name}
             </Text>
             <Text style={[dsTypography.eyebrow, { color: colors.textMuted, fontSize: 9 }]}>
-              THE DECISION INSTRUMENT
+              THE ART OF BETTER DECISIONS
             </Text>
           </View>
         </Pressable>
