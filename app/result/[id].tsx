@@ -9,18 +9,21 @@ import {
   Card,
   CompareBarChart,
   CostDonutChart,
+  CostOfWaitingCard,
   DecisionBalance,
   DecisionIntelligencePanel,
   EmptyState,
   InsightCard,
   Pill,
   ResultHero,
+  ScenarioBandCard,
   Screen,
   SectionHeader,
   ShareCard,
   SliderField,
 } from '@/src/components';
 import {
+  analyzeDecisionRobustness,
   analyzeTopCostDriver,
   buildCumulativeCostSeries,
   buildJobTimeIntelligence,
@@ -33,7 +36,9 @@ import {
   compareJobs,
   compareRentVsBuy,
   compareSubscriptionPlans,
+  evaluateCostScenarios,
   formatMoney,
+  rankInputSensitivity,
 } from '@/src/engine';
 import { en } from '@/src/i18n/en';
 import { exportShareCardPng, shareSummaryText } from '@/src/services/share';
@@ -704,6 +709,48 @@ export default function ResultScreen() {
 
   const templateTitle =
     TEMPLATES[resolvedSourceDraft.templateId]?.title ?? 'Result';
+  const templateDef = TEMPLATES[resolvedSourceDraft.templateId];
+
+  let scenarioRange = null;
+  let sensitivityRank: ReturnType<typeof rankInputSensitivity> = [];
+  let robustness = null;
+
+  if (resolvedSourceDraft.templateId === 'device' && templateDef) {
+    const base = { ...resolvedSourceDraft.optionA };
+    if (sensitivityOverride !== null) base.ownershipYears = sensitivityOverride;
+    const evalDevice = (inp: Record<string, number>) =>
+      calculateDeviceTco({
+        purchasePrice: inp.purchasePrice ?? 0,
+        accessories: inp.accessories ?? 0,
+        setupOneTime: inp.setupOneTime ?? 0,
+        extendedWarranty: inp.extendedWarranty ?? 0,
+        monthlyRecurring: inp.monthlyRecurring ?? 0,
+        expectedRepairs: inp.expectedRepairs ?? 0,
+        ownershipYears: inp.ownershipYears ?? 3,
+        resaleValue: inp.resaleValue ?? 0,
+      }).value.totalCost;
+    scenarioRange = evaluateCostScenarios(base, evalDevice);
+    sensitivityRank = rankInputSensitivity(base, templateDef.fields, evalDevice);
+  } else if (resolvedSourceDraft.templateId === 'car' && templateDef) {
+    const base = { ...resolvedSourceDraft.optionA };
+    if (sensitivityOverride !== null) base.ownershipYears = sensitivityOverride;
+    const evalCar = (inp: Record<string, number>) =>
+      calculateCarTco({
+        purchasePrice: inp.purchasePrice ?? 0,
+        annualFuelCost: inp.annualFuelCost ?? 0,
+        annualInsurance: inp.annualInsurance ?? 0,
+        annualMaintenance: inp.annualMaintenance ?? 0,
+        annualTaxRegistration: inp.annualTaxRegistration ?? 0,
+        ownershipYears: inp.ownershipYears ?? 5,
+        resaleValue: inp.resaleValue ?? 0,
+      }).value.totalCost;
+    scenarioRange = evaluateCostScenarios(base, evalCar);
+    sensitivityRank = rankInputSensitivity(base, templateDef.fields, evalCar);
+  } else if (computed.kind === 'compare') {
+    const margin = Math.abs(computed.barA.value - computed.barB.value);
+    const maxBase = Math.max(computed.barA.value, computed.barB.value, 1);
+    robustness = analyzeDecisionRobustness(margin, maxBase);
+  }
 
   const topDriver = analyzeTopCostDriver(computed.breakdown, currency, locale);
   const intelligenceInsights: string[] = [];
@@ -829,6 +876,34 @@ export default function ResultScreen() {
           currency={currency}
           locale={locale}
         />
+
+        <ScenarioBandCard
+          scenarios={scenarioRange}
+          robustness={robustness}
+          sensitivityRank={sensitivityRank}
+          currency={currency}
+          locale={locale}
+        />
+
+        {computed.kind === 'compare' &&
+        resolvedSourceDraft.templateId !== 'job' ? (
+          <CostOfWaitingCard
+            upfrontCost={resolvedSourceDraft.optionA.purchasePrice ?? resolvedSourceDraft.optionA.homePrice ?? 0}
+            monthlySavingsIfActNow={
+              Math.abs(computed.barA.value - computed.barB.value) /
+              Math.max(
+                1,
+                Math.round(
+                  (sensitivityOverride ??
+                    resolvedSourceDraft.optionA.ownershipYears ??
+                    3) * 12,
+                ),
+              )
+            }
+            currency={currency}
+            locale={locale}
+          />
+        ) : null}
 
         {computed.kind === 'compare' ? (
           <DecisionBalance

@@ -6,6 +6,7 @@ export * from './format';
 export * from './intelligence';
 export * from './job';
 export * from './rentVsBuy';
+export * from './scenarios';
 export * from './sensitivity';
 export * from './subscription';
 export * from './tco';
