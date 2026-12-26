@@ -2,6 +2,7 @@ export interface BreakdownItem {
   label: string;
   amount: number;
   isDeduction?: boolean;
+  unit?: 'money' | 'hours';
 }
 
 export interface EngineResult<T> {

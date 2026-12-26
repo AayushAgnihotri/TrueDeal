@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1798316761379" clover="3.2.0">
-  <project timestamp="1798316761380" name="All files">
+<coverage generated="1798319532678" clover="3.2.0">
+  <project timestamp="1798319532678" name="All files">
     <metrics statements="1636" coveredstatements="1529" conditionals="1373" coveredconditionals="959" methods="200" coveredmethods="181" elements="3209" coveredelements="2669" complexity="0" loc="1636" ncloc="1636" packages="6" files="53" classes="53"/>
     <package name="engine">
       <metrics statements="650" coveredstatements="645" conditionals="360" coveredconditionals="304" methods="48" coveredmethods="48"/>
@@ -361,7 +361,7 @@
         <line num="104" count="2" type="stmt"/>
         <line num="105" count="2" type="stmt"/>
         <line num="109" count="8" type="stmt"/>
-        <line num="116" count="8" type="stmt"/>
+        <line num="124" count="8" type="stmt"/>
       </file>
       <file name="rentVsBuy.ts" path="C:\Users\hp\OneDrive\Desktop\New folder\TrueDeal\src\engine\rentVsBuy.ts">
         <metrics statements="64" coveredstatements="64" conditionals="30" coveredconditionals="23" methods="2" coveredmethods="2"/>

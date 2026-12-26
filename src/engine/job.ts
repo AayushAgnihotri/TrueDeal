@@ -109,8 +109,16 @@ export function compareJobs(
   const breakdown: BreakdownItem[] = [
     { label: 'Job A net monthly', amount: jobA.netMonthly },
     { label: 'Job B net monthly', amount: jobB.netMonthly },
-    { label: 'Job A committed hours/mo', amount: jobA.committedHours },
-    { label: 'Job B committed hours/mo', amount: jobB.committedHours },
+    {
+      label: 'Job A committed hours/mo',
+      amount: jobA.committedHours,
+      unit: 'hours',
+    },
+    {
+      label: 'Job B committed hours/mo',
+      amount: jobB.committedHours,
+      unit: 'hours',
+    },
   ];
 
   return {

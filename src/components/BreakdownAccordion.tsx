@@ -69,7 +69,9 @@ export function BreakdownAccordion({
                 ]}
               >
                 {item.isDeduction ? '− ' : ''}
-                {formatMoney(item.amount, currency, locale)}
+                {item.unit === 'hours'
+                  ? `${item.amount.toFixed(1)} hrs/mo`
+                  : formatMoney(item.amount, currency, locale)}
               </Text>
             </View>
           ))}
