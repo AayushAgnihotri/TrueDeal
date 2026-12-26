@@ -1,7 +1,7 @@
-import React from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Check, Sparkles } from 'lucide-react-native';
+import { Check, KeyRound, Sparkles } from 'lucide-react-native';
 import {
   Button,
   Card,
@@ -10,15 +10,16 @@ import {
   Screen,
   SectionHeader,
 } from '@/src/components';
+import { verifyPlusPassKey } from '@/src/services/entitlements';
 import { useSettingsStore } from '@/src/store/settingsStore';
-import { layout, spacing, typography } from '@/src/theme/tokens';
+import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
 const FREE_FEATURES = [
-  'All 8 TrueCost & BetterDeal calculators',
+  'All 12 TrueCost & BetterDeal calculators',
   'Interactive Decision Balance & Break-Even Timeline',
-  'Decision Scanner & Hidden Cost Radar',
-  'Unlimited local history + JSON backup',
+  'Decision Scanner 2.0 & Hidden Cost Radar',
+  'Unlimited local history + JSON backup + Decision Journal',
   'PNG ShareCard & text summary export',
 ];
 
@@ -34,9 +35,20 @@ export default function PlusScreen() {
   const { width } = useWindowDimensions();
   const router = useRouter();
   const { plan, setPlan, currency } = useSettingsStore();
+  const [passKey, setPassKey] = useState('');
+  const [keyMessage, setKeyMessage] = useState<string | null>(null);
 
   const isWide = width >= layout.tabletBreakpoint;
   const plusPrice = currency === 'INR' ? '₹299 one-time' : '$4.99 one-time';
+
+  const handleVerifyKey = () => {
+    if (verifyPlusPassKey(passKey)) {
+      setPlan('plus');
+      setKeyMessage('TrueDeal Plus activated on this device.');
+    } else {
+      setKeyMessage('Invalid pass key format (expected TDPLUS-XXXX-XXXX).');
+    }
+  };
 
   return (
     <Screen>
@@ -56,6 +68,53 @@ export default function PlusScreen() {
           onLabel="PLUS"
           offLabel="FREE"
         />
+        <View style={styles.keyBox}>
+          <View style={styles.keyHeader}>
+            <KeyRound size={15} color={colors.primary} />
+            <Text
+              style={[
+                styles.keyLabel,
+                { color: colors.text, fontFamily: typography.fonts.semibold },
+              ]}
+            >
+              Activate or Restore Plus Pass Key
+            </Text>
+          </View>
+          <View style={styles.keyRow}>
+            <TextInput
+              value={passKey}
+              onChangeText={setPassKey}
+              placeholder="TDPLUS-XXXX-XXXX"
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              style={[
+                styles.keyInput,
+                {
+                  color: colors.text,
+                  borderColor: colors.border,
+                  backgroundColor: colors.bg,
+                  fontFamily: typography.fonts.regular,
+                },
+              ]}
+            />
+            <Button
+              label="Activate"
+              variant="secondary"
+              onPress={handleVerifyKey}
+            />
+          </View>
+          {keyMessage ? (
+            <Text
+              style={[
+                styles.keyMsg,
+                { color: colors.textMuted, fontFamily: typography.fonts.medium },
+              ]}
+            >
+              {keyMessage}
+            </Text>
+          ) : null}
+        </View>
       </Card>
 
       <View style={[styles.grid, isWide && styles.gridWide]}>
@@ -201,5 +260,36 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.sizes.sm,
     lineHeight: typography.lineHeights.sm,
+  },
+  keyBox: {
+    marginTop: spacing[3],
+    paddingTop: spacing[3],
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(128,128,128,0.18)',
+    gap: spacing[2],
+  },
+  keyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  keyLabel: {
+    fontSize: typography.sizes.sm,
+  },
+  keyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  keyInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: radius.input,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
+    fontSize: typography.sizes.sm,
+  },
+  keyMsg: {
+    fontSize: typography.sizes.xs,
   },
 });
