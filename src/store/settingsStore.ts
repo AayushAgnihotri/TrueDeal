@@ -7,6 +7,7 @@ import {
 import { ThemeMode } from '@/src/theme/tokens';
 
 export interface SettingsState extends PersistedSettings {
+  plan: 'free' | 'plus';
   hydrated: boolean;
   hydrate: () => Promise<void>;
   setCurrency: (currency: string) => void;
@@ -15,6 +16,7 @@ export interface SettingsState extends PersistedSettings {
   setDefaultYears: (years: number) => void;
   setDefaultTimeValue: (rate: number) => void;
   setOnboardingDone: (done: boolean) => void;
+  setPlan: (plan: 'free' | 'plus') => void;
 }
 
 function detectDeviceLocale(): string {
@@ -55,6 +57,7 @@ function persistCurrent(state: SettingsState) {
     defaultYears: state.defaultYears,
     defaultTimeValue: state.defaultTimeValue,
     onboardingDone: state.onboardingDone,
+    plan: state.plan,
   });
 }
 
@@ -65,6 +68,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   defaultYears: 3,
   defaultTimeValue: initialCurrency === 'INR' ? 150 : 15,
   onboardingDone: false,
+  plan: 'free',
   hydrated: false,
   hydrate: async () => {
     const stored = await loadSettings();
@@ -96,6 +100,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   },
   setOnboardingDone: (onboardingDone) => {
     set({ onboardingDone });
+    persistCurrent(get());
+  },
+  setPlan: (plan) => {
+    set({ plan });
     persistCurrent(get());
   },
 }));

@@ -131,6 +131,7 @@ function RootLayoutNav() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="discover" options={{ title: 'Decision Scanner' }} />
+        <Stack.Screen name="plus" options={{ title: 'TrueDeal Plus' }} />
         <Stack.Screen name="truecost/index" options={{ title: 'TrueCost' }} />
         <Stack.Screen
           name="truecost/[template]"

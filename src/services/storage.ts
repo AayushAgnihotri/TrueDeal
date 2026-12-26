@@ -14,6 +14,7 @@ export interface PersistedSettings {
   defaultYears: number;
   defaultTimeValue: number;
   onboardingDone: boolean;
+  plan?: 'free' | 'plus';
 }
 
 export interface HistoryItem {
@@ -87,6 +88,41 @@ export function exportHistoryJson(items: HistoryItem[]): string {
     null,
     2,
   );
+}
+
+function escapeCsvCell(val: string): string {
+  if (val.includes(',') || val.includes('"') || val.includes('\n')) {
+    return `"${val.replace(/"/g, '""')}"`;
+  }
+  return val;
+}
+
+export function exportHistoryCsv(items: HistoryItem[]): string {
+  const header = [
+    'ID',
+    'Title',
+    'Template',
+    'Headline',
+    'Value',
+    'Winner',
+    'Pinned',
+    'UpdatedAt',
+  ].join(',');
+
+  const rows = items.map((item) =>
+    [
+      escapeCsvCell(item.id),
+      escapeCsvCell(item.title),
+      escapeCsvCell(item.templateId),
+      escapeCsvCell(item.resultSnapshot.headlineLabel),
+      escapeCsvCell(item.resultSnapshot.headlineValue),
+      escapeCsvCell(item.resultSnapshot.winner ?? ''),
+      item.pinned ? 'true' : 'false',
+      escapeCsvCell(item.updatedAt),
+    ].join(','),
+  );
+
+  return [header, ...rows].join('\n');
 }
 
 const templateIdSchema = z.enum([

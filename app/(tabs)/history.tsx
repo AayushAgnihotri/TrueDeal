@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Copy, Edit2, History, Pin, Trash2 } from 'lucide-react-native';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { Copy, Download, Edit2, History, Pin, Trash2 } from 'lucide-react-native';
 import {
   Button,
   Card,
@@ -12,9 +14,10 @@ import {
   SegmentedControl,
 } from '@/src/components';
 import { en } from '@/src/i18n/en';
-import { HistoryItem } from '@/src/services/storage';
+import { exportHistoryCsv, HistoryItem } from '@/src/services/storage';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { useInputsStore } from '@/src/store/inputsStore';
+import { useSettingsStore } from '@/src/store/settingsStore';
 import { TEMPLATES } from '@/src/templates';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
@@ -27,12 +30,44 @@ export default function HistoryScreen() {
   const { items, renameItem, togglePin, duplicateItem, deleteItem, clearAll } =
     useHistoryStore();
   const { setActiveDraft } = useInputsStore();
+  const plan = useSettingsStore((s) => s.plan);
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [renamingItem, setRenamingItem] = useState<HistoryItem | null>(null);
   const [renameText, setRenameText] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+
+  const handleExportCsv = async () => {
+    if (plan !== 'plus') {
+      router.push('/plus');
+      return;
+    }
+    const csv = exportHistoryCsv(items);
+    const filename = `truedeal-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    try {
+      const file = new File(Paths.cache, filename);
+      file.write(csv);
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(file.uri, {
+          mimeType: 'text/csv',
+          dialogTitle: 'Export TrueDeal CSV Report',
+        });
+      }
+    } catch {
+      // ignore on unsupported environment
+    }
+  };
 
   const visibleItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -80,11 +115,19 @@ export default function HistoryScreen() {
         subtitle="Stored locally on this device. Pin key decisions to keep them on Home."
         action={
           items.length > 0 ? (
-            <Button
-              label={en.history.clearAll}
-              variant="ghost"
-              onPress={() => setConfirmClear(true)}
-            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button
+                label={plan === 'plus' ? 'Export CSV' : 'CSV (Plus)'}
+                variant="secondary"
+                onPress={handleExportCsv}
+                icon={<Download size={14} color={colors.text} />}
+              />
+              <Button
+                label={en.history.clearAll}
+                variant="ghost"
+                onPress={() => setConfirmClear(true)}
+              />
+            </View>
           ) : undefined
         }
       />

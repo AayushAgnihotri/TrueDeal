@@ -59,6 +59,7 @@ export default function SettingsScreen() {
     defaultYears,
     defaultTimeValue,
     theme,
+    plan,
     setCurrency,
     setLocale,
     setDefaultYears,
@@ -274,6 +275,41 @@ export default function SettingsScreen() {
           {backupStatus ? (
             <Pill label={backupStatus} tone="primary" />
           ) : null}
+        </Card>
+
+        <Card variant="instrument" style={styles.card}>
+          <View style={styles.row}>
+            <Text
+              style={[
+                styles.cardTitle,
+                {
+                  color: colors.textOnInstrument,
+                  fontFamily: typography.fonts.semibold,
+                },
+              ]}
+            >
+              TrueDeal Plus
+            </Text>
+            <Pill
+              label={plan === 'plus' ? 'PLUS ACTIVE' : 'FREE PLAN'}
+              tone="accent"
+            />
+          </View>
+          <Text
+            style={[
+              styles.body,
+              {
+                color: colors.textMutedOnInstrument,
+                fontFamily: typography.fonts.regular,
+              },
+            ]}
+          >
+            Unlock CSV report exports, creator share cards, and upcoming AI explanations.
+          </Text>
+          <Button
+            label="Manage TrueDeal Plus"
+            onPress={() => router.push('/plus')}
+          />
         </Card>
 
         <Card style={styles.card}>

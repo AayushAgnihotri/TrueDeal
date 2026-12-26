@@ -1,8 +1,10 @@
 /// <reference types="jest" />
 
+import { requestAiExplanation } from '../ai';
 import { buildShareSummaryText } from '../share';
 import {
   ENGINE_VERSION,
+  exportHistoryCsv,
   exportHistoryJson,
   HistoryItem,
   parseImportedHistoryJson,
@@ -78,5 +80,38 @@ describe('storage & share services', () => {
     });
     expect(text).toContain('TrueDeal — Job Offer A vs B');
     expect(text).toContain('Winner: Job B Wins');
+  });
+
+  it('exports RFC-4180 CSV and returns deterministic AI fallback', async () => {
+    const csv = exportHistoryCsv([
+      {
+        id: '1',
+        templateId: 'device',
+        title: 'Phone, "Pro"',
+        createdAt: '2026-12-23T00:00:00Z',
+        updatedAt: '2026-12-23T00:00:00Z',
+        pinned: true,
+        optionAName: 'Device',
+        optionBName: '',
+        inputs: { a: { purchasePrice: 1000 } },
+        resultSnapshot: {
+          headlineLabel: 'True Cost / month',
+          headlineValue: '$25.00',
+        },
+        engineVersion: ENGINE_VERSION,
+      },
+    ]);
+    expect(csv).toContain('"Phone, ""Pro"""');
+    expect(csv).toContain('true');
+
+    const ai = await requestAiExplanation({
+      templateId: 'device',
+      currency: 'USD',
+      locale: 'en-US',
+      headlineLabel: 'True Cost / month',
+      headlineValue: '$25.00',
+      insightMessage: 'Resale offsets 25%.',
+    });
+    expect(ai.headline).toBe('True Cost / month: $25.00');
   });
 });
