@@ -48,7 +48,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
+    "test:components": "jest --config jest.components.config.js",
     "test:coverage": "jest --coverage",
+    "export:web": "expo export --platform web",
     "lint": "expo lint"
   },
   "private": true

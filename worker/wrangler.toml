@@ -1,0 +1,8 @@
+name = "truedeal-ai-worker"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[vars]
+GROQ_MODEL = "llama-3.1-8b-instant"
+ALLOWED_ORIGINS = "https://truedeal.pages.dev,http://localhost:8081"
+RATE_LIMIT_MAX = "20"

@@ -2,13 +2,16 @@
   "expo": {
     "name": "TrueDeal",
     "slug": "TrueDeal",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "truedeal",
     "userInterfaceStyle": "automatic",
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6daa3914-4b57-459c-8b25-3e188b9161e0"
     },
     "ios": {
       "supportsTablet": true,
