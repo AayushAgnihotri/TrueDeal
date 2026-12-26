@@ -1,6 +1,7 @@
 /// <reference types="jest" />
 
-import { scanDecision } from '../index';
+import { parseProductUrl, scanDecision } from '../index';
+import { validateExplainPayload } from '../../../worker/src/index';
 
 describe('Phase 4: Decision Scanner (discovery.ts)', () => {
   it('scans a device purchase and generates prefill values', () => {
@@ -53,5 +54,54 @@ describe('Phase 4: Decision Scanner (discovery.ts)', () => {
     expect(sub.recommendedTemplate).toBe('subscription');
     expect(sub.prefillValues.durationMonths).toBe(24);
     expect(sub.prefillValues.annualIncreasePct).toBe(8);
+  });
+
+  it('parses product URLs without inventing missing prices', () => {
+    const valid = parseProductUrl(
+      'https://www.amazon.in/apple-macbook-air-m3-laptop/dp/B0CX123456',
+    );
+    expect(valid.valid).toBe(true);
+    expect(valid.marketplace).toBe('Amazon');
+    expect(valid.suggestedCategory).toBe('device');
+    expect(valid.extractedPrice).toBeNull();
+    expect(valid.requiresUserVerification).toContain('price');
+
+    const withPrice = parseProductUrl(
+      'https://www.flipkart.com/lg-washing-machine/p/itm123?price=32000',
+    );
+    expect(withPrice.valid).toBe(true);
+    expect(withPrice.marketplace).toBe('Flipkart');
+    expect(withPrice.extractedPrice).toBe(32000);
+    expect(withPrice.requiresUserVerification).not.toContain('price');
+
+    const invalid = parseProductUrl('not-a-url');
+    expect(invalid.valid).toBe(false);
+
+    const badProto = parseProductUrl('ftp://example.com/item');
+    expect(badProto.valid).toBe(false);
+  });
+
+  it('validates worker AI explain payloads strictly', () => {
+    expect(
+      validateExplainPayload({
+        templateId: 'device',
+        currency: 'USD',
+        locale: 'en-US',
+        headlineLabel: 'True Cost / month',
+        headlineValue: '$35.00',
+        insightMessage: 'Resale offsets 25% of purchase price.',
+      }),
+    ).not.toBeNull();
+
+    expect(
+      validateExplainPayload({
+        templateId: 'device',
+        currency: 'INVALID',
+        locale: 'en-US',
+        headlineLabel: 'x',
+        headlineValue: 'y',
+        insightMessage: 'z',
+      }),
+    ).toBeNull();
   });
 });

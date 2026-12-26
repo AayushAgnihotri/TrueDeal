@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1798251418327" clover="3.2.0">
-  <project timestamp="1798251418328" name="All files">
-    <metrics statements="613" coveredstatements="612" conditionals="325" coveredconditionals="277" methods="42" coveredmethods="42" elements="980" coveredelements="931" complexity="0" loc="613" ncloc="613" packages="1" files="17" classes="17"/>
+<coverage generated="1798251597830" clover="3.2.0">
+  <project timestamp="1798251597830" name="All files">
+    <metrics statements="649" coveredstatements="644" conditionals="360" coveredconditionals="304" methods="48" coveredmethods="48" elements="1057" coveredelements="996" complexity="0" loc="649" ncloc="649" packages="1" files="17" classes="17"/>
     <file name="appliance.ts" path="C:\Users\hp\OneDrive\Desktop\New folder\TrueDeal\src\engine\appliance.ts">
       <metrics statements="20" coveredstatements="20" conditionals="6" coveredconditionals="6" methods="1" coveredmethods="1"/>
       <line num="7" count="6" type="stmt"/>
@@ -142,7 +142,7 @@
       <line num="133" count="7" type="stmt"/>
     </file>
     <file name="discovery.ts" path="C:\Users\hp\OneDrive\Desktop\New folder\TrueDeal\src\engine\discovery.ts">
-      <metrics statements="28" coveredstatements="28" conditionals="22" coveredconditionals="13" methods="1" coveredmethods="1"/>
+      <metrics statements="64" coveredstatements="60" conditionals="57" coveredconditionals="40" methods="7" coveredmethods="7"/>
       <line num="2" count="6" type="stmt"/>
       <line num="3" count="6" type="stmt"/>
       <line num="35" count="6" type="stmt"/>
@@ -171,6 +171,42 @@
       <line num="131" count="1" type="stmt"/>
       <line num="144" count="1" type="stmt"/>
       <line num="155" count="3" type="stmt"/>
+      <line num="177" count="6" type="stmt"/>
+      <line num="188" count="2" type="stmt"/>
+      <line num="189" count="2" type="cond" truecount="1" falsecount="1"/>
+      <line num="190" count="0" type="stmt"/>
+      <line num="192" count="2" type="cond" truecount="1" falsecount="1"/>
+      <line num="193" count="0" type="stmt"/>
+      <line num="195" count="2" type="cond" truecount="1" falsecount="1"/>
+      <line num="196" count="0" type="stmt"/>
+      <line num="198" count="2" type="cond" truecount="2" falsecount="0"/>
+      <line num="199" count="1" type="stmt"/>
+      <line num="201" count="1" type="stmt"/>
+      <line num="208" count="6" type="stmt"/>
+      <line num="209" count="4" type="stmt"/>
+      <line num="210" count="4" type="cond" truecount="1" falsecount="1"/>
+      <line num="211" count="0" type="stmt"/>
+      <line num="224" count="4" type="stmt"/>
+      <line num="225" count="4" type="stmt"/>
+      <line num="227" count="1" type="stmt"/>
+      <line num="239" count="3" type="cond" truecount="4" falsecount="0"/>
+      <line num="240" count="1" type="stmt"/>
+      <line num="252" count="2" type="stmt"/>
+      <line num="253" count="3" type="stmt"/>
+      <line num="254" count="2" type="cond" truecount="1" falsecount="1"/>
+      <line num="256" count="2" type="stmt"/>
+      <line num="258" count="8" type="stmt"/>
+      <line num="259" count="8" type="cond" truecount="2" falsecount="0"/>
+      <line num="262" count="2" type="cond" truecount="3" falsecount="2"/>
+      <line num="266" count="2" type="stmt"/>
+      <line num="273" count="2" type="cond" truecount="2" falsecount="0"/>
+      <line num="275" count="2" type="cond" truecount="4" falsecount="0"/>
+      <line num="279" count="2" type="stmt"/>
+      <line num="280" count="2" type="stmt"/>
+      <line num="281" count="2" type="cond" truecount="2" falsecount="0"/>
+      <line num="282" count="2" type="cond" truecount="2" falsecount="0"/>
+      <line num="283" count="2" type="stmt"/>
+      <line num="285" count="2" type="stmt"/>
     </file>
     <file name="educationRoi.ts" path="C:\Users\hp\OneDrive\Desktop\New folder\TrueDeal\src\engine\educationRoi.ts">
       <metrics statements="34" coveredstatements="33" conditionals="23" coveredconditionals="19" methods="1" coveredmethods="1"/>

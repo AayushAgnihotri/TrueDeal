@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Radar, ShieldAlert } from 'lucide-react-native';
+import { ArrowRight, Link2, Radar, Scale, ShieldAlert } from 'lucide-react-native';
 import {
   Button,
   Card,
@@ -15,11 +15,14 @@ import {
 import {
   DiscoveryCategory,
   formatMoney,
+  ParsedProductUrl,
+  parseProductUrl,
   scanDecision,
   UpkeepIntensity,
 } from '@/src/engine';
-import { useInputsStore } from '@/src/store/inputsStore';
+import { NumericMap, useInputsStore } from '@/src/store/inputsStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
+import { getTemplateDefaults, TEMPLATES } from '@/src/templates';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
 
@@ -41,12 +44,19 @@ export default function DiscoverScreen() {
   const { width } = useWindowDimensions();
   const router = useRouter();
   const { currency, locale } = useSettingsStore();
-  const { replaceForm } = useInputsStore();
+  const { replaceForm, initCompareForm, setCompareField, setCompareOptionName } =
+    useInputsStore();
 
   const [category, setCategory] = useState<DiscoveryCategory>('device');
   const [price, setPrice] = useState(currency === 'INR' ? 65000 : 1000);
   const [years, setYears] = useState(3);
   const [upkeep, setUpkeep] = useState<UpkeepIntensity>('medium');
+  const [urlInput, setUrlInput] = useState('');
+  const [parsedUrl, setParsedUrl] = useState<ParsedProductUrl | null>(null);
+  const [pinnedA, setPinnedA] = useState<{
+    title: string;
+    values: NumericMap;
+  } | null>(null);
 
   const isDesktop = width >= layout.tabletBreakpoint;
 
@@ -85,6 +95,53 @@ export default function DiscoverScreen() {
     router.push(`/truecost/${scan.recommendedTemplate}`);
   };
 
+  const handleParseUrl = () => {
+    const parsed = parseProductUrl(urlInput);
+    setParsedUrl(parsed);
+    if (parsed.valid) {
+      if (parsed.suggestedCategory) {
+        setCategory(parsed.suggestedCategory);
+      }
+      if (parsed.extractedPrice !== null) {
+        setPrice(parsed.extractedPrice);
+      }
+    }
+  };
+
+  const handlePinAsOptionA = () => {
+    setPinnedA({
+      title: parsedUrl?.valid ? parsedUrl.extractedTitle : 'Scanned Option A',
+      values: { ...scan.prefillValues },
+    });
+  };
+
+  const handleComparePinned = () => {
+    if (!pinnedA) return;
+    const tpl = TEMPLATES['compare-product'];
+    const defA = getTemplateDefaults(tpl, currency, 'a');
+    const defB = getTemplateDefaults(tpl, currency, 'b');
+    initCompareForm(
+      'compare-product',
+      { ...defA, ...pinnedA.values },
+      { ...defB, ...scan.prefillValues },
+      pinnedA.title,
+      parsedUrl?.valid ? parsedUrl.extractedTitle : 'Scanned Option B',
+    );
+    Object.entries(pinnedA.values).forEach(([k, v]) => {
+      setCompareField('compare-product', 'a', k, v);
+    });
+    Object.entries(scan.prefillValues).forEach(([k, v]) => {
+      setCompareField('compare-product', 'b', k, v);
+    });
+    setCompareOptionName('compare-product', 'a', pinnedA.title);
+    setCompareOptionName(
+      'compare-product',
+      'b',
+      parsedUrl?.valid ? parsedUrl.extractedTitle : 'Scanned Option B',
+    );
+    router.push('/betterdeal/product');
+  };
+
   return (
     <Screen>
       <View style={styles.headerWrap}>
@@ -97,6 +154,69 @@ export default function DiscoverScreen() {
 
       <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
         <Card style={styles.inputCol}>
+          <View style={styles.urlBox}>
+            <View style={styles.urlHeader}>
+              <Link2 size={15} color={colors.primary} />
+              <Text
+                style={[
+                  styles.fieldLabel,
+                  { color: colors.text, fontFamily: typography.fonts.semibold },
+                ]}
+              >
+                Paste Product URL (Optional)
+              </Text>
+            </View>
+            <View style={styles.urlRow}>
+              <TextInput
+                value={urlInput}
+                onChangeText={setUrlInput}
+                placeholder="https://www.amazon.in/dp/..."
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={[
+                  styles.urlInput,
+                  {
+                    color: colors.text,
+                    borderColor: colors.border,
+                    backgroundColor: colors.bg,
+                    fontFamily: typography.fonts.regular,
+                  },
+                ]}
+              />
+              <Button
+                label="Scan URL"
+                variant="secondary"
+                onPress={handleParseUrl}
+              />
+            </View>
+            {parsedUrl ? (
+              <View
+                style={[
+                  styles.verifyBanner,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: parsedUrl.valid ? colors.border : colors.danger,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.verifyText,
+                    {
+                      color: parsedUrl.valid ? colors.text : colors.danger,
+                      fontFamily: typography.fonts.medium,
+                    },
+                  ]}
+                >
+                  {parsedUrl.valid
+                    ? `${parsedUrl.marketplace}: ${parsedUrl.extractedTitle} · Verify: ${parsedUrl.requiresUserVerification.join(', ')}`
+                    : parsedUrl.error}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
           <Text
             style={[
               styles.fieldLabel,
@@ -234,6 +354,22 @@ export default function DiscoverScreen() {
             onPress={handleLaunchCalculator}
             icon={<ArrowRight size={16} color={colors.onPrimary} />}
           />
+
+          <View style={styles.compareActions}>
+            <Button
+              label={pinnedA ? `Pinned A: ${pinnedA.title.slice(0, 18)}` : 'Pin as Option A'}
+              variant="secondary"
+              onPress={handlePinAsOptionA}
+            />
+            {pinnedA ? (
+              <Button
+                label="Compare A vs Current"
+                variant="primary"
+                onPress={handleComparePinned}
+                icon={<Scale size={14} color={colors.onPrimary} />}
+              />
+            ) : null}
+          </View>
         </Card>
       </View>
     </Screen>
@@ -308,5 +444,40 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.sizes.xs,
     lineHeight: typography.lineHeights.xs,
+  },
+  urlBox: {
+    gap: spacing[2],
+  },
+  urlHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  urlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  urlInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: radius.input,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[2],
+    fontSize: typography.sizes.sm,
+  },
+  verifyBanner: {
+    borderWidth: 1,
+    borderRadius: radius.input,
+    padding: spacing[2],
+  },
+  verifyText: {
+    fontSize: typography.sizes.xs,
+    lineHeight: typography.lineHeights.xs,
+  },
+  compareActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[2],
   },
 });

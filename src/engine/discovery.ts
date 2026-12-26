@@ -162,3 +162,133 @@ export function scanDecision(input: ScanDecisionInput): ScanDecisionResult {
     verdict: `Real ownership is ~${formatMoney(estimatedMonthlyCost, input.currency, input.locale)}/mo (${hiddenCostPct}% in hidden running/upkeep costs, offset by ${formatMoney(resaleValue, input.currency, input.locale)} resale).`,
   };
 }
+
+export interface ParsedProductUrl {
+  valid: boolean;
+  hostname: string;
+  marketplace: string;
+  extractedTitle: string;
+  suggestedCategory: DiscoveryCategory | null;
+  extractedPrice: number | null;
+  requiresUserVerification: string[];
+  error?: string;
+}
+
+const KNOWN_MARKETPLACES: [RegExp, string][] = [
+  [/amazon\./i, 'Amazon'],
+  [/flipkart\.com/i, 'Flipkart'],
+  [/bestbuy\.com/i, 'Best Buy'],
+  [/apple\.com/i, 'Apple'],
+  [/walmart\.com/i, 'Walmart'],
+  [/croma\.com/i, 'Croma'],
+  [/reliancedigital\.in/i, 'Reliance Digital'],
+];
+
+function inferCategoryFromText(text: string): DiscoveryCategory | null {
+  const lower = text.toLowerCase();
+  if (/(washer|dryer|fridge|refrigerator|ac\b|air-conditioner|microwave|dishwasher)/.test(lower)) {
+    return 'appliance';
+  }
+  if (/(car\b|sedan|suv|ev\b|vehicle|civic|corolla|tesla|nexon|creta)/.test(lower)) {
+    return 'car';
+  }
+  if (/(subscription|monthly|plan|saas|membership|pro-plan|cloud-storage)/.test(lower)) {
+    return 'subscription';
+  }
+  if (/(laptop|macbook|iphone|pixel|phone|tablet|ipad|monitor|headphones|watch|camera)/.test(lower)) {
+    return 'device';
+  }
+  return null;
+}
+
+/**
+ * Parses a product listing URL locally without inventing prices or specs.
+ * Any missing fields are explicitly returned in `requiresUserVerification`.
+ */
+export function parseProductUrl(rawUrl: string): ParsedProductUrl {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return {
+      valid: false,
+      hostname: '',
+      marketplace: '',
+      extractedTitle: '',
+      suggestedCategory: null,
+      extractedPrice: null,
+      requiresUserVerification: ['price', 'category'],
+      error: 'Enter a product URL starting with https://',
+    };
+  }
+
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return {
+      valid: false,
+      hostname: '',
+      marketplace: '',
+      extractedTitle: '',
+      suggestedCategory: null,
+      extractedPrice: null,
+      requiresUserVerification: ['price', 'category'],
+      error: 'Invalid URL format.',
+    };
+  }
+
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    return {
+      valid: false,
+      hostname: '',
+      marketplace: '',
+      extractedTitle: '',
+      suggestedCategory: null,
+      extractedPrice: null,
+      requiresUserVerification: ['price', 'category'],
+      error: 'Only http/https product URLs are supported.',
+    };
+  }
+
+  const hostname = url.hostname.replace(/^www\./i, '');
+  const matched = KNOWN_MARKETPLACES.find(([re]) => re.test(hostname));
+  const marketplace = matched ? matched[1] : hostname;
+
+  const segments = url.pathname
+    .split('/')
+    .map((s) => decodeURIComponent(s))
+    .filter((s) => s.length > 2 && !/^(dp|gp|product|p|itm|shop|buy)$/i.test(s));
+
+  const bestSegment =
+    segments.find((s) => /[a-z]/i.test(s) && s.includes('-')) ??
+    segments[0] ??
+    '';
+
+  const extractedTitle = bestSegment
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b[B0-9A-Z]{10}\b/g, '')
+    .trim()
+    .slice(0, 80);
+
+  const priceParam =
+    url.searchParams.get('price') ?? url.searchParams.get('amount');
+  const parsedPrice =
+    priceParam !== null && /^\d+(\.\d{1,2})?$/.test(priceParam)
+      ? Number(priceParam)
+      : null;
+
+  const suggestedCategory = inferCategoryFromText(`${extractedTitle} ${url.pathname}`);
+  const requiresUserVerification: string[] = [];
+  if (parsedPrice === null) requiresUserVerification.push('price');
+  if (!suggestedCategory) requiresUserVerification.push('category');
+  requiresUserVerification.push('ownershipYears');
+
+  return {
+    valid: true,
+    hostname,
+    marketplace,
+    extractedTitle: extractedTitle || 'Product listing',
+    suggestedCategory,
+    extractedPrice: parsedPrice,
+    requiresUserVerification,
+  };
+}
