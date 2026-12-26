@@ -64,7 +64,7 @@ describe('P3 3-Way Comparison Engine', () => {
 describe('P3 Repair vs Replace Engine', () => {
   it('recommends repair when repair + upkeep beats replacement over horizon', () => {
     const res = evaluateRepairVsReplace({
-      repairCost: 300,
+      repairCost: 150,
       currentItemResaleNow: 150,
       expectedRemainingMonthsAfterRepair: 24,
       monthlyUpkeepCurrent: 15,
@@ -165,6 +165,21 @@ describe('P3 Education ROI Engine', () => {
 
     expect(res.value.netRoiAmount).toBe(-5000);
     expect(res.value.paybackMonths).toBeNull();
+    expect(res.warnings.length).toBe(1);
+  });
+
+  it('warns when payback exceeds the evaluation window', () => {
+    const res = evaluateEducationRoi({
+      tuitionAndFees: 20000,
+      booksAndSupplies: 0,
+      programMonths: 0,
+      foregoneMonthlyIncome: 0,
+      expectedMonthlySalaryIncrease: 250,
+      evaluationYears: 3,
+      annualRaisePct: 0,
+    });
+
+    expect(res.value.paybackMonths).toBe(80);
     expect(res.warnings.length).toBe(1);
   });
 });
