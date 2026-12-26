@@ -7,10 +7,26 @@
  * Run explicitly against the deployed Mumbai Supabase project with an isolated test account:
  *   $env:TRUEDEAL_TEST_EMAIL="..."; $env:TRUEDEAL_TEST_PASSWORD="..."; npx jest src/services/sync/__tests__/liveSupabase.integration.ts
  */
+import fs from 'fs';
+import path from 'path';
 import { createClient } from '@supabase/supabase-js';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const anonKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+function loadEnvLocal(): Record<string, string> {
+  const out: Record<string, string> = {};
+  const envPath = path.resolve(process.cwd(), '.env.local');
+  if (!fs.existsSync(envPath)) return out;
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+  return out;
+}
+
+const envLocal = loadEnvLocal();
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? envLocal.EXPO_PUBLIC_SUPABASE_URL;
+const anonKey =
+  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+  envLocal.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const testEmail = process.env.TRUEDEAL_TEST_EMAIL;
 const testPassword = process.env.TRUEDEAL_TEST_PASSWORD;
 
