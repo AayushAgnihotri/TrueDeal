@@ -3,7 +3,7 @@ export const en = {
     name: 'TrueDeal',
     tagline: 'Know the real cost. Make the better choice.',
     disclaimer: 'Estimates based on your inputs. Not financial, tax, or legal advice.',
-    privacyBadge: 'Private by design · Data stays on your device',
+    privacyBadge: 'Local-first intelligence · Optional cloud sync',
   },
   nav: {
     home: 'Home',
@@ -13,7 +13,7 @@ export const en = {
   },
   home: {
     greeting: 'What are you deciding today?',
-    subtitle: 'See the real cost in under a minute — no login, no server.',
+    subtitle: 'Understand the full financial and time impact of every decision.',
     trueCostTitle: 'TrueCost',
     trueCostDesc: 'Calculate total cost of ownership per month, day, and use.',
     trueCostExample: 'e.g. Device TCO, appliance energy, subscription drift',

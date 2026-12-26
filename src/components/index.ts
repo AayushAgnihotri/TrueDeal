@@ -26,6 +26,7 @@ export * from './Screen';
 export * from './SectionHeader';
 export * from './SegmentedControl';
 export * from './ShareCard';
+export * from './SidebarNav';
 export * from './SliderField';
 export * from './StudioMatrix';
 export * from './TemplateForm';

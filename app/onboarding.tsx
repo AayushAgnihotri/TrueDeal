@@ -27,7 +27,7 @@ export default function OnboardingScreen() {
   };
 
   return (
-    <Screen scroll={false}>
+    <Screen scroll={false} hideSidebar>
       <View style={styles.container}>
         <View style={styles.topBar}>
           <Pill label={`${step + 1} / ${cards.length}`} tone="neutral" />

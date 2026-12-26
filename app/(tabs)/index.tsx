@@ -1,35 +1,92 @@
 import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import {
+  Activity,
   ArrowRight,
   ArrowUpRight,
   Briefcase,
   Car,
-  Clock,
+  Compass,
+  GitCompare,
   Home,
   Laptop,
+  Layers,
+  Map as MapIcon,
   Repeat,
   Scale,
+  ScanLine,
   ShoppingBag,
   Zap,
 } from 'lucide-react-native';
 import {
   Button,
-  Card,
   EmptyState,
   Hero3DStage,
   Pill,
   Screen,
-  SectionHeader,
 } from '@/src/components';
+import {
+  dsTypography,
+  EditorialHeader,
+  InstrumentPanel,
+  MetricTile,
+  ResponsiveGrid,
+} from '@/src/design-system';
 import { en } from '@/src/i18n/en';
+import { useSyncStore } from '@/src/services/sync';
 import { HistoryItem } from '@/src/services/storage';
+import { useAuthStore } from '@/src/store/authStore';
 import { useHistoryStore } from '@/src/store/historyStore';
 import { useInputsStore } from '@/src/store/inputsStore';
+import { useLifeMapStore } from '@/src/store/lifeMapStore';
+import { useRadarStore } from '@/src/store/radarStore';
 import { useSettingsStore } from '@/src/store/settingsStore';
+import { useStudioStore } from '@/src/store/studioStore';
+import { useTwinStore } from '@/src/store/twinStore';
 import { layout, radius, spacing, typography } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
+
+const INTELLIGENCE_SUITES = [
+  {
+    code: 'STUDIO',
+    title: 'Decision Studio',
+    desc: 'Compare up to five alternatives with weighted priorities, scenarios, and flip points.',
+    route: '/studio' as const,
+    icon: Layers,
+    accent: 'emerald' as const,
+  },
+  {
+    code: 'TWIN',
+    title: 'Decision Twin',
+    desc: 'Simulate 1–10 year cash flow, life events, and stress tests against your baseline.',
+    route: '/twin' as const,
+    icon: Activity,
+    accent: 'amber' as const,
+  },
+  {
+    code: 'LIFEMAP',
+    title: 'LifeMap Portfolio',
+    desc: 'Combine active decisions to detect monthly cash-flow collisions and savings runway.',
+    route: '/lifemap' as const,
+    icon: MapIcon,
+    accent: 'coral' as const,
+  },
+  {
+    code: 'RADAR',
+    title: 'Opportunity Radar',
+    desc: 'Track watchlists, recurring renewals, and decision drift as assumptions change.',
+    route: '/radar' as const,
+    icon: Compass,
+    accent: 'emerald' as const,
+  },
+];
 
 const TEMPLATE_INDEX = [
   {
@@ -103,10 +160,15 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const router = useRouter();
   const isDesktop = width >= layout.desktopBreakpoint;
-  const isWide = width >= layout.tabletBreakpoint;
 
   const { onboardingDone, hydrated } = useSettingsStore();
+  const authMode = useAuthStore((s) => s.mode);
+  const { lastSyncedAt, pendingCount, conflictCount } = useSyncStore();
   const { items } = useHistoryStore();
+  const studios = useStudioStore((s) => s.workspaces);
+  const twins = useTwinStore((s) => s.simulations);
+  const lifeMaps = useLifeMapStore((s) => s.lifeMaps);
+  const opportunities = useRadarStore((s) => s.opportunities);
   const { setActiveDraft } = useInputsStore();
 
   useEffect(() => {
@@ -116,7 +178,9 @@ export default function HomeScreen() {
   }, [hydrated, onboardingDone, router]);
 
   const recentItems = [...items]
-    .sort((a, b) => (Boolean(a.pinned) === Boolean(b.pinned) ? 0 : a.pinned ? -1 : 1))
+    .sort((a, b) =>
+      Boolean(a.pinned) === Boolean(b.pinned) ? 0 : a.pinned ? -1 : 1,
+    )
     .slice(0, 3);
 
   const openSaved = (item: HistoryItem) => {
@@ -131,167 +195,198 @@ export default function HomeScreen() {
     router.push(`/result/${item.id}`);
   };
 
+  const truthfulnessLabel =
+    authMode !== 'authenticated'
+      ? 'Guest mode · Your work stays on this device'
+      : lastSyncedAt
+        ? `Your decisions are synchronized · ${lastSyncedAt.slice(0, 16).replace('T', ' ')}`
+        : 'Your account is ready · Local data migration is available';
+
+  const openRadarCount = opportunities.filter(
+    (o) => o.status === 'new' || o.status === 'action_required',
+  ).length;
+
   return (
     <Screen>
-      {/* Asymmetric Editorial Hero */}
+      {/* Editorial Command Centre Hero */}
       <View style={[styles.heroGrid, isDesktop && styles.heroGridDesktop]}>
         <View style={styles.heroCopyCol}>
-          <Pill label={en.app.privacyBadge} tone="neutral" />
+          <Pressable
+            onPress={() =>
+              router.push(
+                (authMode === 'authenticated'
+                  ? lastSyncedAt
+                    ? '/sync'
+                    : '/migrate'
+                  : '/auth') as never,
+              )
+            }
+          >
+            <Pill
+              label={truthfulnessLabel}
+              tone={conflictCount > 0 ? 'accent' : 'neutral'}
+            />
+          </Pressable>
+
           <Text
             style={[
-              styles.heroDisplay,
-              {
-                color: colors.text,
-                fontFamily: typography.fonts.bold,
-              },
+              isDesktop ? dsTypography.displayHero : dsTypography.editorialTitle,
+              { color: colors.text },
             ]}
           >
             Think beyond the price tag.
           </Text>
-          <Text
-            style={[
-              styles.heroLead,
-              {
-                color: colors.textMuted,
-                fontFamily: typography.fonts.regular,
-              },
-            ]}
-          >
-            Every purchase has a cost. Every decision has a trade-off. Find the
-            difference.
+
+          <Text style={[dsTypography.body, { color: colors.textMuted, maxWidth: 560 }]}>
+            Understand the full impact of your decisions. Deterministic cost
+            math, multi-year simulations, and decision flip points — calibrated
+            in one instrument.
           </Text>
-          <View style={styles.heroCtas}>
+
+          <View style={styles.heroCtaRow}>
             <Button
-              label="Calculate TrueCost"
-              onPress={() => router.push('/truecost')}
+              label="Start a Decision"
+              onPress={() => router.push('/studio' as never)}
               icon={<ArrowRight size={16} color={colors.onPrimary} />}
             />
             <Button
-              label="Compare BetterDeal"
+              label="TrueCost"
               variant="secondary"
-              onPress={() => router.push('/betterdeal')}
+              onPress={() => router.push('/truecost' as never)}
             />
             <Button
-              label="Decision Studio"
+              label="BetterDeal"
               variant="secondary"
-              onPress={() => router.push('/studio' as never)}
+              onPress={() => router.push('/betterdeal' as never)}
+              icon={<GitCompare size={15} color={colors.text} />}
             />
             <Button
-              label="Decision Twin"
-              variant="secondary"
-              onPress={() => router.push('/twin' as never)}
-            />
-            <Button
-              label="LifeMap"
-              variant="secondary"
-              onPress={() => router.push('/lifemap' as never)}
-            />
-            <Button
-              label="Opportunity Radar"
-              variant="secondary"
-              onPress={() => router.push('/radar' as never)}
-            />
-            <Button
-              label="Decision Scanner"
+              label="Scanner"
               variant="ghost"
-              onPress={() => router.push('/discover')}
+              onPress={() => router.push('/discover' as never)}
+              icon={<ScanLine size={15} color={colors.text} />}
             />
           </View>
         </View>
 
-        <View style={isDesktop ? styles.heroStageDesktop : styles.heroStageMobile}>
+        <View style={styles.heroVisualCol}>
           <Hero3DStage
-            onSelectTrueCost={() => router.push('/truecost')}
-            onSelectBetterDeal={() => router.push('/betterdeal')}
+            onSelectTrueCost={() => router.push('/truecost' as never)}
+            onSelectBetterDeal={() => router.push('/betterdeal' as never)}
           />
         </View>
       </View>
 
-      {/* Architectural Template Index */}
-      <View style={[styles.section, { borderTopColor: colors.border }]}>
-        <SectionHeader
-          title="Decision Instruments"
-          subtitle="Eight deterministic calculators. Zero accounts, zero servers."
+      {/* Live Workspace Telemetry */}
+      <View style={styles.section}>
+        <EditorialHeader
+          eyebrow="WORKSPACE OVERVIEW"
+          title="Live Decision Telemetry"
+          subtitle="Real counts from your active local or synchronized workspaces."
+          rightSlot={
+            authMode === 'authenticated' && pendingCount > 0 ? (
+              <Button
+                label={`${pendingCount} Pending Sync`}
+                variant="secondary"
+                onPress={() => router.push('/sync' as never)}
+              />
+            ) : undefined
+          }
         />
-        <View style={[styles.indexGrid, isWide && styles.indexGridWide]}>
-          {TEMPLATE_INDEX.map((item) => {
-            const Icon = item.icon;
+        <ResponsiveGrid columnsDesktop={4} columnsTablet={2}>
+          <MetricTile
+            label="Studio Decisions"
+            value={String(studios.length)}
+            hint="Multi-alternative models"
+            tone="emerald"
+          />
+          <MetricTile
+            label="Twin Simulations"
+            value={String(twins.length)}
+            hint="Cash-flow & life events"
+            tone="amber"
+          />
+          <MetricTile
+            label="LifeMap Portfolios"
+            value={String(lifeMaps.length)}
+            hint="Combined collision checks"
+            tone="default"
+          />
+          <MetricTile
+            label="Radar Alerts"
+            value={String(openRadarCount)}
+            hint="Active opportunities"
+            tone={openRadarCount > 0 ? 'coral' : 'default'}
+          />
+        </ResponsiveGrid>
+      </View>
+
+      {/* Intelligence Suite */}
+      <View style={styles.section}>
+        <EditorialHeader
+          eyebrow="INTELLIGENCE SUITE"
+          title="Decision Laboratories"
+          subtitle="Move from single-item cost math to multi-year portfolio planning."
+        />
+        <ResponsiveGrid columnsDesktop={4} columnsTablet={2}>
+          {INTELLIGENCE_SUITES.map((suite) => {
+            const IconComp = suite.icon;
             return (
               <Pressable
-                key={item.route}
-                onPress={() => router.push(item.route)}
+                key={suite.code}
+                onPress={() => router.push(suite.route as never)}
                 accessibilityRole="button"
-                accessibilityLabel={`${item.label}: ${item.hint}`}
-                style={({ pressed }) => [
-                  styles.indexRow,
-                  isWide && styles.indexRowWide,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                    opacity: pressed ? 0.9 : 1,
-                    transform: pressed ? [{ translateY: 1 }] : undefined,
-                  },
-                ]}
+                accessibilityLabel={suite.title}
+                style={({ pressed }) => [{ opacity: pressed ? 0.92 : 1 }]}
               >
-                <View style={styles.indexTop}>
-                  <Text
-                    style={[
-                      styles.indexNum,
-                      {
-                        color: colors.textMuted,
-                        fontFamily: typography.fonts.semibold,
-                      },
-                    ]}
-                  >
-                    {item.num} · {item.module.toUpperCase()}
+                <InstrumentPanel accentBar={suite.accent} style={styles.suitePanel}>
+                  <View style={styles.suiteTop}>
+                    <View
+                      style={[
+                        styles.suiteIcon,
+                        { backgroundColor: colors.primarySoft },
+                      ]}
+                    >
+                      <IconComp size={18} color={colors.primary} />
+                    </View>
+                    <Text style={[dsTypography.eyebrow, { color: colors.textMuted }]}>
+                      {suite.code}
+                    </Text>
+                  </View>
+                  <Text style={[dsTypography.sectionTitle, { color: colors.text }]}>
+                    {suite.title}
                   </Text>
-                  <ArrowUpRight size={16} color={colors.textMuted} />
-                </View>
-                <View style={styles.indexMain}>
-                  <View
-                    style={[
-                      styles.indexIcon,
-                      { backgroundColor: colors.surfaceAlt },
-                    ]}
-                  >
-                    <Icon size={18} color={colors.primary} />
-                  </View>
-                  <View style={styles.indexTextCol}>
+                  <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
+                    {suite.desc}
+                  </Text>
+                  <View style={styles.suiteFooter}>
                     <Text
-                      style={[
-                        styles.indexTitle,
-                        { color: colors.text, fontFamily: typography.fonts.semibold },
-                      ]}
+                      style={{
+                        color: colors.primary,
+                        fontFamily: typography.fonts.semibold,
+                        fontSize: 13,
+                      }}
                     >
-                      {item.label}
+                      Open Workspace
                     </Text>
-                    <Text
-                      style={[
-                        styles.indexHint,
-                        {
-                          color: colors.textMuted,
-                          fontFamily: typography.fonts.regular,
-                        },
-                      ]}
-                    >
-                      {item.hint}
-                    </Text>
+                    <ArrowUpRight size={15} color={colors.primary} />
                   </View>
-                </View>
+                </InstrumentPanel>
               </Pressable>
             );
           })}
-        </View>
+        </ResponsiveGrid>
       </View>
 
-      {/* Pinned & Recent Saved Calculations */}
-      <View style={[styles.section, { borderTopColor: colors.border }]}>
-        <SectionHeader
-          title="Pinned & Recent"
-          action={
-            items.length > 3 ? (
+      {/* Recent Decisions & Saved Calculations */}
+      <View style={styles.section}>
+        <EditorialHeader
+          eyebrow="CONTINUE WORKING"
+          title="Recent Decisions & Calculations"
+          rightSlot={
+            items.length > 0 ? (
               <Button
-                label="View all"
+                label="View All History"
                 variant="ghost"
                 onPress={() => router.push('/history')}
               />
@@ -300,50 +395,93 @@ export default function HomeScreen() {
         />
         {recentItems.length === 0 ? (
           <EmptyState
-            icon={<Clock size={22} color={colors.textMuted} />}
+            icon={<Layers size={22} color={colors.textMuted} />}
             title={en.home.recentEmptyTitle}
             body={en.home.recentEmptyBody}
+            actionLabel="Start a Decision"
+            onAction={() => router.push('/studio' as never)}
           />
         ) : (
-          <View style={styles.recentStack}>
+          <ResponsiveGrid columnsDesktop={3} columnsTablet={2}>
             {recentItems.map((item) => (
-              <Card
+              <Pressable
                 key={item.id}
                 onPress={() => openSaved(item)}
-                style={styles.recentCard}
+                accessibilityRole="button"
+                style={({ pressed }) => [{ opacity: pressed ? 0.92 : 1 }]}
               >
-                <View style={styles.recentRow}>
-                  <View style={styles.recentLeft}>
-                    <Text
-                      style={[
-                        styles.recentTitle,
-                        {
-                          color: colors.text,
-                          fontFamily: typography.fonts.semibold,
-                        },
-                      ]}
-                    >
-                      {item.title}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.recentSub,
-                        {
-                          color: colors.primary,
-                          fontFamily: typography.fonts.medium,
-                        },
-                      ]}
-                    >
-                      {item.resultSnapshot.headlineLabel}:{' '}
-                      {item.resultSnapshot.headlineValue}
-                    </Text>
+                <InstrumentPanel tone="editorial">
+                  <View style={styles.suiteTop}>
+                    <Pill
+                      label={item.templateId.toUpperCase()}
+                      tone="neutral"
+                    />
+                    <ArrowUpRight size={15} color={colors.textMuted} />
                   </View>
-                  <ArrowRight size={16} color={colors.textMuted} />
-                </View>
-              </Card>
+                  <Text
+                    style={[dsTypography.sectionTitle, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {item.optionAName}
+                    {item.optionBName ? ` vs ${item.optionBName}` : ''}
+                  </Text>
+                  <Text
+                    style={[dsTypography.caption, { color: colors.textMuted }]}
+                    numberOfLines={2}
+                  >
+                    {item.resultSnapshot.headlineLabel}:{' '}
+                    {item.resultSnapshot.headlineValue}
+                  </Text>
+                </InstrumentPanel>
+              </Pressable>
             ))}
-          </View>
+          </ResponsiveGrid>
         )}
+      </View>
+
+      {/* Eight Deterministic Calculators */}
+      <View style={styles.section}>
+        <EditorialHeader
+          eyebrow="DETERMINISTIC INSTRUMENTS"
+          title="Eight Calibrated Calculators"
+          subtitle="Instant ownership cost and head-to-head break-even analysis."
+        />
+        <ResponsiveGrid columnsDesktop={4} columnsTablet={2}>
+          {TEMPLATE_INDEX.map((tpl) => {
+            const IconComp = tpl.icon;
+            return (
+              <Pressable
+                key={tpl.num}
+                onPress={() => router.push(tpl.route)}
+                accessibilityRole="button"
+                accessibilityLabel={`${tpl.module}: ${tpl.label}`}
+                style={({ pressed }) => [{ opacity: pressed ? 0.92 : 1 }]}
+              >
+                <InstrumentPanel tone="editorial">
+                  <View style={styles.suiteTop}>
+                    <Text style={[dsTypography.eyebrow, { color: colors.accent }]}>
+                      {tpl.num} · {tpl.module}
+                    </Text>
+                    <IconComp size={16} color={colors.primary} />
+                  </View>
+                  <Text
+                    style={{
+                      color: colors.text,
+                      fontFamily: typography.fonts.semibold,
+                      fontSize: 16,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {tpl.label}
+                  </Text>
+                  <Text style={[dsTypography.caption, { color: colors.textMuted }]}>
+                    {tpl.hint}
+                  </Text>
+                </InstrumentPanel>
+              </Pressable>
+            );
+          })}
+        </ResponsiveGrid>
       </View>
     </Screen>
   );
@@ -357,111 +495,47 @@ const styles = StyleSheet.create({
   heroGridDesktop: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing[8],
   },
   heroCopyCol: {
+    flex: 1.15,
+    gap: spacing[4],
+    alignItems: 'flex-start',
+  },
+  heroVisualCol: {
     flex: 1,
-    gap: spacing[3],
+    minWidth: 280,
   },
-  heroDisplay: {
-    fontSize: typography.sizes.hero,
-    lineHeight: typography.lineHeights.hero,
-    letterSpacing: typography.tracking.tight,
-  },
-  heroLead: {
-    fontSize: typography.sizes.md,
-    lineHeight: typography.lineHeights.md,
-    maxWidth: 460,
-  },
-  heroCtas: {
+  heroCtaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing[3],
+    gap: spacing[2],
     marginTop: spacing[2],
   },
-  heroStageDesktop: {
-    flex: 1.15,
-  },
-  heroStageMobile: {
-    width: '100%',
-  },
   section: {
-    borderTopWidth: 1,
-    paddingTop: spacing[6],
+    gap: spacing[4],
     marginBottom: spacing[8],
   },
-  indexGrid: {
-    gap: spacing[3],
+  suitePanel: {
+    height: '100%',
   },
-  indexGridWide: {
+  suiteTop: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  indexRow: {
-    borderRadius: radius.card,
-    borderWidth: 1,
-    padding: spacing[4],
-    gap: spacing[3],
-  },
-  indexRowWide: {
-    width: '48.8%',
-  },
-  indexTop: {
-    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
   },
-  indexNum: {
-    fontSize: 11,
-    letterSpacing: 1,
-    fontVariant: ['tabular-nums'],
-  },
-  indexMain: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[3],
-  },
-  indexIcon: {
-    width: 38,
-    height: 38,
+  suiteIcon: {
+    width: 34,
+    height: 34,
     borderRadius: radius.input,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  indexTextCol: {
-    flex: 1,
-    gap: 2,
-  },
-  indexTitle: {
-    fontSize: typography.sizes.md,
-    lineHeight: typography.lineHeights.md,
-  },
-  indexHint: {
-    fontSize: typography.sizes.xs,
-    lineHeight: typography.lineHeights.xs,
-  },
-  recentStack: {
-    gap: spacing[2],
-  },
-  recentCard: {
-    paddingVertical: spacing[3],
-  },
-  recentRow: {
+  suiteFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing[3],
-  },
-  recentLeft: {
-    flex: 1,
-    gap: 2,
-  },
-  recentTitle: {
-    fontSize: typography.sizes.md,
-    lineHeight: typography.lineHeights.md,
-  },
-  recentSub: {
-    fontSize: typography.sizes.xs,
-    lineHeight: typography.lineHeights.xs,
+    gap: 4,
+    marginTop: spacing[1],
   },
 });

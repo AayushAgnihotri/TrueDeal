@@ -5,16 +5,20 @@ import {
   ScrollView,
   StyleProp,
   StyleSheet,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { dsLayout } from '@/src/design-system';
 import { layout, spacing } from '@/src/theme/tokens';
 import { useTheme } from '@/src/theme/useTheme';
+import { SidebarNav } from './SidebarNav';
 
 interface ScreenProps {
   children: React.ReactNode;
   scroll?: boolean;
+  hideSidebar?: boolean;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   footer?: React.ReactNode;
@@ -23,15 +27,22 @@ interface ScreenProps {
 export function Screen({
   children,
   scroll = true,
+  hideSidebar = false,
   style,
   contentContainerStyle,
   footer,
 }: ScreenProps) {
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const showSidebar = !hideSidebar && width >= dsLayout.desktopBreakpoint;
 
   const inner = scroll ? (
     <ScrollView
-      contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
+      contentContainerStyle={[
+        styles.scrollContent,
+        showSidebar ? styles.desktopScrollPadding : undefined,
+        contentContainerStyle,
+      ]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     >
@@ -52,17 +63,25 @@ export function Screen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        {inner}
-        {footer ? (
-          <View
-            style={[
-              styles.footer,
-              { backgroundColor: colors.surface, borderTopColor: colors.border },
-            ]}
-          >
-            <View style={styles.maxWidthWrapper}>{footer}</View>
+        <View style={styles.shellRow}>
+          {showSidebar ? <SidebarNav /> : null}
+          <View style={styles.mainColumn}>
+            {inner}
+            {footer ? (
+              <View
+                style={[
+                  styles.footer,
+                  {
+                    backgroundColor: colors.surface,
+                    borderTopColor: colors.border,
+                  },
+                ]}
+              >
+                <View style={styles.maxWidthWrapper}>{footer}</View>
+              </View>
+            ) : null}
           </View>
-        ) : null}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -75,11 +94,23 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  shellRow: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  mainColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
   scrollContent: {
     paddingHorizontal: spacing[4],
     paddingTop: spacing[4],
     paddingBottom: spacing[8],
     alignItems: 'center',
+  },
+  desktopScrollPadding: {
+    paddingHorizontal: spacing[8],
+    paddingTop: spacing[6],
   },
   staticContent: {
     paddingHorizontal: spacing[4],
