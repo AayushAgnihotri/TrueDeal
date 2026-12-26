@@ -45,19 +45,19 @@ describe('P9.7B Public Website & Native Mobile Welcome', () => {
   });
 
   test('PublicLandingPage updates live decision instrument and routes guests to /app', async () => {
-    const { getByText } = await render(
+    const { getByText, getAllByText } = await render(
       <ThemeProvider>
         <PublicLandingPage />
       </ThemeProvider>,
     );
 
-    expect(getByText('Think beyond the price tag.')).toBeTruthy();
-    expect(getByText('Price is only the beginning.')).toBeTruthy();
+    expect(getByText(/Think beyond the/i)).toBeTruthy();
+    expect(getByText('That price is only the beginning.')).toBeTruthy();
 
     await fireEvent.press(getByText('48m'));
     expect(getByText(/1,24,400|124,400/)).toBeTruthy();
 
-    await fireEvent.press(getByText('Explore TrueDeal (Guest)'));
+    await fireEvent.press(getAllByText('Explore as Guest')[0]);
     expect(router.push).toHaveBeenCalledWith('/app');
   });
 

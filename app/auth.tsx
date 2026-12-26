@@ -286,7 +286,7 @@ export default function AuthScreen() {
             <ShieldCheck size={14} color={colors.success} />
             <Text style={[dsTypography.caption, { color: colors.textMuted, flex: 1 }]}>
               Guest decisions remain on this device. Signing in never uploads
-              local records without your explicit approval in /migrate.
+              local records without your explicit approval in Data Migration.
             </Text>
           </View>
         </InstrumentPanel>

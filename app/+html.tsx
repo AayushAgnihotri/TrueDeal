@@ -22,6 +22,8 @@ export default function Root({ children }: { children: ReactNode }) {
           content="Every important decision has a bigger picture. Understand the costs, explore the trade-offs, and see what happens next."
         />
         <meta property="og:type" content="website" />
+        <meta property="og:image" content="https://truedeal.app/og-image.png" />
+        <link rel="canonical" href="https://truedeal.app/" />
         <meta name="theme-color" content="#020202" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />
