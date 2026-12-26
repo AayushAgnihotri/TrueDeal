@@ -1,6 +1,7 @@
 export * from './appliance';
 export * from './car';
 export * from './compare';
+export * from './discovery';
 export * from './format';
 export * from './intelligence';
 export * from './job';

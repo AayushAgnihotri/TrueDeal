@@ -38,6 +38,7 @@ interface InputsState {
   activeDraft: DraftCalculation | null;
   setField: (templateId: TemplateId, key: string, value: number) => void;
   initForm: (templateId: TemplateId, defaults: NumericMap) => void;
+  replaceForm: (templateId: TemplateId, values: NumericMap) => void;
   setCompareField: (
     templateId: TemplateId,
     side: 'a' | 'b',
@@ -86,6 +87,13 @@ export const useInputsStore = create<InputsState>((set) => ({
         },
       };
     }),
+  replaceForm: (templateId, values) =>
+    set((state) => ({
+      forms: {
+        ...state.forms,
+        [templateId]: { ...values },
+      },
+    })),
   setCompareField: (templateId, side, key, value) =>
     set((state) => {
       const current = state.compareForms[templateId] ?? {
